@@ -1,0 +1,190 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="container-fluid p-4">
+
+  <!-- Header -->
+  <div class="d-flex justify-content-between align-items-start mb-4">
+    <div>
+      <a href="{{ url_for('purchase_orders_route') }}" class="text-muted text-decoration-none small">
+        <i class="fas fa-chevron-left me-1"></i>All Purchase Orders
+      </a>
+      <h1 class="h3 fw-semibold text-dark mb-0 mt-1">{{ po.po_number }}</h1>
+      {% if po.description %}
+      <p class="text-muted small mb-0 mt-1">{{ po.description }}</p>
+      {% endif %}
+    </div>
+    {% if session.get('user_role') in ['admin', 'manager'] and po.status != 'cancelled' %}
+    <form action="{{ url_for('cancel_purchase_order_route', po_id=po.id) }}" method="post"
+      onsubmit="return confirm('Cancel this PO? Existing time entries will keep their PO reference for audit.');">
+      <button type="submit" class="btn btn-outline-danger">
+        <i class="fas fa-ban me-1"></i>Cancel PO
+      </button>
+    </form>
+    {% endif %}
+  </div>
+
+  <!-- Summary Cards -->
+  <div class="row g-3 mb-4">
+    <div class="col-xl-3 col-md-6">
+      <div class="card shadow-sm rounded-3 border border-light px-3 py-3 h-100">
+        <div class="d-flex align-items-center justify-content-between">
+          <div>
+            <h6 class="small fw-medium text-muted mb-1">Total Budget</h6>
+            <p class="fs-5 fw-bold text-dark mb-0">{{ '%.2f'|format(summary.amount_total) }}</p>
+          </div>
+          <div class="rounded-3 bg-light px-2 py-2">
+            <i class="fas fa-file-invoice-dollar text-secondary"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+      <div class="card shadow-sm rounded-3 border border-light px-3 py-3 h-100">
+        <div class="d-flex align-items-center justify-content-between">
+          <div>
+            <h6 class="small fw-medium text-muted mb-1">Consumed</h6>
+            <p class="fs-5 fw-bold mb-0 {{ 'text-danger' if summary.percent_used > 100 else 'text-dark' }}">
+              {{ '%.2f'|format(summary.amount_consumed) }}
+            </p>
+          </div>
+          <div class="rounded-3 bg-light px-2 py-2">
+            <i class="fas fa-chart-line text-secondary"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+      <div class="card shadow-sm rounded-3 border border-light px-3 py-3 h-100">
+        <div class="d-flex align-items-center justify-content-between">
+          <div>
+            <h6 class="small fw-medium text-muted mb-1">Remaining</h6>
+            <p class="fs-5 fw-bold mb-0 {{ 'text-danger' if summary.amount_remaining < 0 else 'text-success' }}">
+              {{ '%.2f'|format(summary.amount_remaining) }}
+            </p>
+          </div>
+          <div class="rounded-3 bg-light px-2 py-2">
+            <i class="fas fa-wallet text-secondary"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+      <div class="card shadow-sm rounded-3 border border-light px-3 py-3 h-100">
+        <div class="d-flex align-items-center justify-content-between">
+          <div>
+            <h6 class="small fw-medium text-muted mb-1">Budget Used</h6>
+            <p class="fs-5 fw-bold mb-1 {{ 'text-danger' if summary.percent_used > 100 else 'text-dark' }}">
+              {{ summary.percent_used }}%
+            </p>
+            <div class="progress" style="height: 4px; width: 80px;">
+              <div
+                class="progress-bar bg-{{ 'danger' if summary.percent_used > 100 else 'warning' if summary.percent_used > 70 else 'success' }}"
+                style="width: {{ [summary.percent_used, 100]|min }}%"></div>
+            </div>
+          </div>
+          <div class="rounded-3 bg-light px-2 py-2">
+            <i class="fas fa-percentage text-secondary"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tasks & Time Entries side by side -->
+  <div class="row g-3">
+
+    <!-- Tasks -->
+    <div class="col-lg-5">
+      <div class="card shadow-sm rounded-3 border border-light h-100">
+        <div class="card-body p-4 d-flex flex-column">
+          <div class="d-flex align-items-center justify-content-between mb-3">
+            <h6 class="fw-semibold text-dark mb-0">Assigned Tasks</h6>
+            <span class="badge bg-light text-dark border">{{ tasks|length }}</span>
+          </div>
+          {% if tasks %}
+          <div style="min-height: 300px; max-height: 500px; overflow-y: auto;">
+            <table class="table table-sm table-hover align-middle mb-0">
+              <thead class="table-light sticky-top">
+                <tr class="small text-uppercase text-muted">
+                  <th class="px-2">Task</th>
+                  <th class="px-2">Start Date</th>
+                  <th class="px-2">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for t in tasks %}
+                <tr>
+                  <td class="px-2">
+                    <div class="fw-medium small">{{ t.name }}</div>
+                  </td>
+                  <td class="px-2 small text-muted">
+                    {{ t.start_date.strftime('%Y-%m-%d') if t.start_date else '—' }}
+                  </td>
+                  <td class="px-2">
+                    <span class="badge bg-light text-dark border small">{{ t.status|replace('_',' ')|title }}</span>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div
+            class="text-center py-5 text-muted flex-grow-1 d-flex flex-column align-items-center justify-content-center">
+            <i class="fas fa-tasks fa-2x mb-2 opacity-25"></i>
+            <p class="small mb-0">No tasks assigned to this PO yet.</p>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Time Entries -->
+    <div class="col-lg-7">
+      <div class="card shadow-sm rounded-3 border border-light h-100">
+        <div class="card-body p-4 d-flex flex-column">
+          <div class="d-flex align-items-center justify-content-between mb-3">
+            <h6 class="fw-semibold text-dark mb-0">Time Entries</h6>
+            <span class="badge bg-light text-dark border">{{ entries|length }}</span>
+          </div>
+          {% if entries %}
+          <div style="min-height: 300px; max-height: 500px; overflow-y: auto;">
+            <table class="table table-sm table-hover align-middle mb-0">
+              <thead class="table-light sticky-top">
+                <tr class="small text-uppercase text-muted">
+                  <th class="px-2">Date</th>
+                  <th class="px-2">User</th>
+                  <th class="px-2">Task</th>
+                  <th class="px-2 text-end">Hours</th>
+                  <th class="px-2">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for e in entries %}
+                <tr>
+                  <td class="px-2 small text-muted">{{ e.date }}</td>
+                  <td class="px-2 small">{{ e.user.email.split('@')[0] if e.user else '—' }}</td>
+                  <td class="px-2 small">{{ e.task.name if e.task else '—' }}</td>
+                  <td class="px-2 text-end fw-medium small">{{ e.hours }}</td>
+                  <td class="px-2">
+                    <span class="badge bg-light text-dark border small">{{ e.status|title }}</span>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div
+            class="text-center py-5 text-muted flex-grow-1 d-flex flex-column align-items-center justify-content-center">
+            <i class="fas fa-clock fa-2x mb-2 opacity-25"></i>
+            <p class="small mb-0">No time entries logged against this PO yet.</p>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

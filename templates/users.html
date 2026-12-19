@@ -1,0 +1,294 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="container-fluid p-4">
+
+  <!-- Page Header -->
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0 text-dark">User Management</h1>
+    <div class="d-flex align-items-center gap-2">
+      <button type="button" class="btn btn-outline-secondary d-flex align-items-center gap-2" data-bs-toggle="modal"
+        data-bs-target="#bulkUploadModal">
+        <i class="fas fa-file-upload"></i>
+        <span>Bulk Upload</span>
+      </button>
+      <button type="button" class="btn btn-dark d-flex align-items-center gap-2" data-bs-toggle="modal"
+        data-bs-target="#createUserModal">
+        <i class="fas fa-plus"></i>
+        <span>Add User</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Users Table Card -->
+  <div class="card border-0 shadow-sm">
+    <div class="card-body">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <span class="fw-semibold text-secondary" style="font-size: 0.95rem;">Manage user accounts and roles</span>
+        <span class="badge bg-light text-dark border" id="userCount">{{ users|length }} users</span>
+      </div>
+
+      <!-- Search -->
+      <div class="mb-3">
+        <div class="input-group" style="max-width: 320px;">
+          <span class="input-group-text bg-white border-end-0"><i class="fas fa-search text-muted"></i></span>
+          <input type="text" id="userSearch" class="form-control border-start-0 ps-0"
+            placeholder="Search by name or code…" oninput="filterUsers()">
+        </div>
+      </div>
+
+      <div style="max-height: 520px; overflow-y: auto;">
+        <table class="table table-hover align-middle mb-0 table-stack">
+          <thead class="table-light sticky-top">
+            <tr class="text-uppercase small">
+              <th class="px-3">Code</th>
+              <th class="px-3">Name / Email</th>
+              <th class="px-3">Role</th>
+              <th class="px-3">Managers</th>
+              <th class="px-3">Status</th>
+              <th class="px-3" style="width: 90px;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for user in users %}
+            {% set is_self = user.email == session.get('user', {}).get('user_email') %}
+            <tr>
+              <td class="px-3" data-label="Code">
+                <span class="text-muted small">{{ user.user_code or '—' }}</span>
+              </td>
+              <td class="px-3" data-label="Name / Email">
+                <div class="fw-semibold small">{{ user.user_name or '—' }}</div>
+                <div class="text-muted" style="font-size: 0.8rem;">{{ user.email }}</div>
+              </td>
+              <td class="px-3" data-label="Role">
+                <select class="form-select form-select-sm" style="min-width: 110px;" data-user-id="{{ user.id }}"
+                  onfocus="this.dataset.prev = this.value" onchange="updateUserRole(this)" {% if is_self %}disabled{%
+                  endif %}>
+                  <option value="employee" {% if user.role=='employee' %}selected{% endif %}>Employee</option>
+                  <option value="manager" {% if user.role=='manager' %}selected{% endif %}>Manager</option>
+                  <option value="admin" {% if user.role=='admin' %}selected{% endif %}>Admin</option>
+                </select>
+              </td>
+              <td class="px-3" data-label="Managers">
+                <div class="d-flex align-items-center gap-2">
+                  <select class="form-select form-select-sm manager-select" id="managerSelect_{{ user.id }}"
+                    style="min-width: 150px;" {% if is_self %}disabled{% endif %}>
+                    <option value="">Add manager…</option>
+                    {% for manager in available_managers %}
+                    {% if manager.id != user.id and user not in manager.managers %}
+                    <option value="{{ manager.id }}" data-email="{{ manager.email }}">{{ manager.email }}</option>
+                    {% endif %}
+                    {% endfor %}
+                  </select>
+                  <button type="button" class="btn btn-sm btn-outline-primary"
+                    onclick="addManagerToUser('{{ user.id }}')" {% if is_self %}disabled{% endif %}>
+                    <i class="fas fa-plus"></i>
+                  </button>
+                </div>
+                <div class="mt-1" id="managersList_{{ user.id }}">
+                  {% for manager in user.managers %}
+                  <div class="d-flex align-items-center gap-1 mt-1" data-manager-id="{{ manager.id }}">
+                    <span class="badge bg-light text-dark border">{{ manager.email.split('@')[0] }}</span>
+                    <button type="button" class="btn btn-sm p-0 text-danger border-0"
+                      onclick="removeManagerFromUser('{{ user.id }}', '{{ manager.id }}')" {% if is_self %}disabled{%
+                      endif %} title="Remove">
+                      <i class="fas fa-times-circle" style="font-size:0.85rem;"></i>
+                    </button>
+                  </div>
+                  {% endfor %}
+                </div>
+              </td>
+              <td class="px-3" data-label="Status">
+                <button type="button" data-user-id="{{ user.id }}"
+                  class="btn btn-sm {{ 'btn-success' if user.is_active else 'btn-outline-secondary' }}"
+                  onclick="toggleUserStatus(this)" {% if is_self %}disabled{% endif %}>
+                  {{ 'Active' if user.is_active else 'Inactive' }}
+                </button>
+              </td>
+              <td class="px-3" data-label="Actions">
+                {% if not is_self %}
+                <div class="d-flex gap-1">
+                  <button type="button" class="btn btn-sm btn-outline-secondary"
+                    onclick="openResetPasswordModal('{{ user.id }}', '{{ user.email }}')" title="Reset password">
+                    <i class="fas fa-key"></i>
+                  </button>
+                  <button type="button" class="btn btn-sm btn-outline-danger" title="Delete"
+                    onclick="deleteUser('{{ user.id }}', '{{ user.email }}', this)">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                </div>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<!-- ── Create User Modal ───────────────────────────────────────────── -->
+<div class="modal fade" id="createUserModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title fw-semibold">Add User</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form id="createUserForm" action="{{ url_for('create_user_route') }}" method="post">
+        <div class="modal-body pt-3">
+          <div class="row g-3">
+            <div class="col-md-3">
+              <label class="form-label small fw-medium">User Code</label>
+              <input type="text" name="user_code" class="form-control" placeholder="e.g. AC01" maxlength="5" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-medium">Full Name</label>
+              <input type="text" name="user_name" class="form-control" placeholder="Full Name" maxlength="50" required>
+            </div>
+            <div class="col-md-5">
+              <label class="form-label small fw-medium">Email</label>
+              <input type="email" name="email" class="form-control" placeholder="email@example.com" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-medium">Password</label>
+              <input type="password" name="password" class="form-control" placeholder="Password" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-medium">Role</label>
+              <select name="role" class="form-select">
+                <option value="employee">Employee</option>
+                <option value="manager">Manager</option>
+                <option value="admin">Admin</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-medium">Manager</label>
+              <div class="input-group">
+                <select name="manager_id" id="managerSelect" class="form-select">
+                  <option value="">Select Manager</option>
+                  {% for manager in available_managers %}
+                  <option value="{{ manager.id }}">{{ manager.email }}</option>
+                  {% endfor %}
+                </select>
+                <button type="button" class="btn btn-outline-primary" onclick="addManager()">
+                  <i class="fas fa-plus"></i>
+                </button>
+              </div>
+            </div>
+            <div class="col-12">
+              <div id="managersList" class="list-group list-group-flush"></div>
+              <input type="hidden" name="manager_ids" id="managerIds" value="">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer border-0 pt-0">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-dark">Create User</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ── Invite User Modal ───────────────────────────────────────────── -->
+<!-- (kept as a lighter flow; trigger via a small link if needed) -->
+
+<!-- ── Bulk Upload Modal ───────────────────────────────────────────── -->
+<div class="modal fade" id="bulkUploadModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title fw-semibold">Bulk Upload Users</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form id="bulkUploadForm" action="{{ url_for('bulk_upload_users_route') }}" method="post"
+        enctype="multipart/form-data">
+        <div class="modal-body pt-3">
+          <label class="form-label small fw-medium">CSV / Excel File</label>
+          <input type="file" name="file" class="form-control" accept=".csv,.xlsx,.xls" required>
+          <p class="text-muted small mt-2 mb-0">
+            Required columns: <code>email</code>. Optional: <code>user_code</code>, <code>user_name</code>,
+            <code>role</code>, <code>password</code>.
+          </p>
+        </div>
+        <div class="modal-footer border-0 pt-0">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-dark">Upload</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ── Upload Results Modal ────────────────────────────────────────── -->
+<div class="modal fade" id="uploadResultsModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title fw-semibold">Upload Results</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="uploadResults"></div>
+      </div>
+      <div class="modal-footer border-0 pt-0">
+        <button type="button" class="btn btn-dark" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Reset Password Modal ────────────────────────────────────────── -->
+<div class="modal fade" id="resetPasswordModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title fw-semibold">Reset Password — <span id="resetPasswordUser"
+            class="text-muted fw-normal"></span></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body pt-3">
+        <form id="resetPasswordForm">
+          <input type="hidden" name="reset_user_id" id="reset_user_id">
+          <div class="mb-3">
+            <label class="form-label small fw-medium">New Password</label>
+            <input type="password" class="form-control" id="newPassword" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-medium">Confirm Password</label>
+            <input type="password" class="form-control" id="confirmPassword" required>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer border-0 pt-0">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-dark" onclick="submitResetPassword()">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/users.js') }}"></script>
+<script>
+  function filterUsers() {
+    const q = document.getElementById('userSearch').value.toLowerCase().trim();
+    const rows = document.querySelectorAll('tbody tr');
+    let visible = 0;
+    rows.forEach(row => {
+      const code = (row.querySelector('td:nth-child(1)')?.textContent || '').toLowerCase();
+      const name = (row.querySelector('td:nth-child(2)')?.textContent || '').toLowerCase();
+      const match = !q || code.includes(q) || name.includes(q);
+      row.style.display = match ? '' : 'none';
+      if (match) visible++;
+    });
+    const countEl = document.getElementById('userCount');
+    if (countEl) countEl.textContent = visible + ' user' + (visible !== 1 ? 's' : '');
+  }
+</script>
+{% endblock %}

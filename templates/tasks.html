@@ -1,0 +1,441 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="container-fluid p-4">
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0 text-dark">Tasks</h1>
+        <div class="d-flex align-items-center gap-2">
+            <div class="search-container">
+                <input type="text" id="taskSearch" class="form-control" placeholder="Search tasks..."
+                    value="{{ current_search }}">
+            </div>
+            {% if session.get('user_role') in ['admin', 'manager'] %}
+            <button type="button" class="btn btn-dark d-flex align-items-center gap-2" data-bs-toggle="modal"
+                data-bs-target="#createTaskModal" data-task-mode="create">
+                <i class="fas fa-plus"></i>
+                <span>Create New Task</span>
+            </button>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Main Content Card -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+            <!-- Tabs and Filter -->
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <ul class="nav nav-tabs" id="taskTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="pending-tab" data-bs-toggle="tab"
+                            data-bs-target="#pending-tab-pane" type="button" role="tab" aria-controls="pending-tab-pane"
+                            aria-selected="true">
+                            Pending Tasks ({{ pending_pagination.total }})
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="completed-tab" data-bs-toggle="tab"
+                            data-bs-target="#completed-tab-pane" type="button" role="tab"
+                            aria-controls="completed-tab-pane" aria-selected="false">
+                            Completed Tasks ({{ completed_pagination.total }})
+                        </button>
+                    </li>
+                </ul>
+
+                <!-- Project Filter -->
+                <input type="hidden" id="projectFilter" value="{{ current_project_filter }}">
+                <div class="dropdown">
+                    <button class="btn btn-dark dropdown-toggle" id="projectFilterBtn" type="button"
+                        data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+                        <span id="projectFilterLabel">{{ current_project_filter if current_project_filter else 'All
+                            Projects' }}</span>
+                    </button>
+                    <div class="dropdown-menu p-2 shadow" style="width: 260px;">
+                        <input type="text" class="form-control form-control-sm mb-2" id="projectSearchInput"
+                            placeholder="Search projects..." autocomplete="off">
+                        <div style="max-height: 240px; overflow-y: auto;">
+                            <a class="dropdown-item rounded" href="#" data-value="">All Projects</a>
+                            {% for project in projects | sort(attribute='name') %}
+                            <a class="dropdown-item rounded" href="#" data-value="{{ project.name }}">{{ project.name
+                                }}</a>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab Content -->
+            <div class="tab-content" id="taskTabsContent">
+                <!-- Pending Tasks -->
+                <div class="tab-pane fade show active" id="pending-tab-pane" role="tabpanel"
+                    aria-labelledby="pending-tab" tabindex="0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle table-stack" id="pendingTasksTable">
+                            <thead class="table-light">
+                                <tr class="text-uppercase small">
+                                    <th scope="col" class="px-3">Name</th>
+                                    <th scope="col" class="px-3">Project</th>
+                                    <th scope="col" class="px-3">Description</th>
+                                    <th scope="col" class="px-3">Assignees</th>
+                                    {% if session.get('user_role') in ['admin', 'manager'] %}
+                                    <th scope="col" class="px-3">Actions</th>
+                                    {% endif %}
+                                </tr>
+                            </thead>
+                            <tbody id="pendingTasksBody">
+                                {% with tasks=pending_tasks %}
+                                {% include '_tasks_table.html' with context %}
+                                {% endwith %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Pagination for Pending Tasks -->
+                    {% if pending_pagination.total_pages > 1 %}
+                    <nav aria-label="Pending tasks pagination" class="mt-3">
+                        <div class="d-flex justify-content-center">
+                            <ul class="pagination" id="pendingPagination">
+                                <li
+                                    class="page-item custom-page-item {{ 'disabled' if not pending_pagination.has_prev else '' }}">
+                                    <a class="page-link custom-page-link" href="#" onclick="loadTaskPage('pending', 1)"
+                                        aria-label="First">
+                                        <span aria-hidden="true">&laquo;&laquo;</span>
+                                    </a>
+                                </li>
+                                <li
+                                    class="page-item custom-page-item {{ 'disabled' if not pending_pagination.has_prev else '' }}">
+                                    <a class="page-link custom-page-link" href="#"
+                                        onclick="loadTaskPage('pending', {{ pending_pagination.prev_num or 1 }})"
+                                        aria-label="Previous">
+                                        <span aria-hidden="true">&laquo;</span>
+                                    </a>
+                                </li>
+
+                                {% set start_page = [1, pending_pagination.page - 2]|max %}
+                                {% set end_page = [pending_pagination.total_pages, pending_pagination.page + 2]|min %}
+
+                                {% if start_page > 1 %}
+                                <li class="page-item custom-page-item disabled"><span
+                                        class="page-link custom-page-link">...</span></li>
+                                {% endif %}
+
+                                {% for page_num in range(start_page, end_page + 1) %}
+                                <li
+                                    class="page-item custom-page-item {{ 'active' if page_num == pending_pagination.page else '' }}">
+                                    <a class="page-link custom-page-link" href="#"
+                                        onclick="loadTaskPage('pending', {{ page_num }})">{{ page_num }}</a>
+                                </li>
+                                {% endfor %}
+
+                                {% if end_page < pending_pagination.total_pages %} <li
+                                    class="page-item custom-page-item disabled"><span
+                                        class="page-link custom-page-link">...</span></li>
+                                    {% endif %}
+
+                                    <li
+                                        class="page-item custom-page-item {{ 'disabled' if not pending_pagination.has_next else '' }}">
+                                        <a class="page-link custom-page-link" href="#"
+                                            onclick="loadTaskPage('pending', {{ pending_pagination.next_num or pending_pagination.total_pages }})"
+                                            aria-label="Next">
+                                            <span aria-hidden="true">&raquo;</span>
+                                        </a>
+                                    </li>
+                                    <li
+                                        class="page-item custom-page-item {{ 'disabled' if not pending_pagination.has_next else '' }}">
+                                        <a class="page-link custom-page-link" href="#"
+                                            onclick="loadTaskPage('pending', {{ pending_pagination.total_pages }})"
+                                            aria-label="Last">
+                                            <span aria-hidden="true">&raquo;&raquo;</span>
+                                        </a>
+                                    </li>
+                            </ul>
+                        </div>
+                        <div class="text-center text-muted mt-2" id="pendingInfo">
+                            Showing {{ ((pending_pagination.page - 1) * pending_pagination.per_page + 1) }} to {{
+                            [pending_pagination.page * pending_pagination.per_page, pending_pagination.total]|min }} of
+                            {{ pending_pagination.total }} entries
+                        </div>
+                    </nav>
+                    {% endif %}
+                </div>
+
+                <!-- Completed Tasks -->
+                <div class="tab-pane fade" id="completed-tab-pane" role="tabpanel" aria-labelledby="completed-tab"
+                    tabindex="0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle table-stack" id="completedTasksTable">
+                            <thead class="table-light">
+                                <tr class="text-uppercase small">
+                                    <th scope="col" class="px-3">Name</th>
+                                    <th scope="col" class="px-3">Project</th>
+                                    <th scope="col" class="px-3">Description</th>
+                                    <th scope="col" class="px-3">Assignees</th>
+                                    {% if session.get('user_role') in ['admin', 'manager'] %}
+                                    <th scope="col" class="px-3">Actions</th>
+                                    {% endif %}
+                                </tr>
+                            </thead>
+                            <tbody id="completedTasksBody">
+                                {% with tasks=completed_tasks %}
+                                {% include '_tasks_table.html' with context %}
+                                {% endwith %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Pagination for Completed Tasks -->
+                    {% if completed_pagination.total_pages > 1 %}
+                    <nav aria-label="Completed tasks pagination" class="mt-3">
+                        <div class="d-flex justify-content-center">
+                            <ul class="pagination" id="completedPagination">
+                                <li
+                                    class="page-item custom-page-item {{ 'disabled' if not completed_pagination.has_prev else '' }}">
+                                    <a class="page-link custom-page-link" href="#"
+                                        onclick="loadTaskPage('completed', 1)" aria-label="First">
+                                        <span aria-hidden="true">&laquo;&laquo;</span>
+                                    </a>
+                                </li>
+                                <li
+                                    class="page-item custom-page-item {{ 'disabled' if not completed_pagination.has_prev else '' }}">
+                                    <a class="page-link custom-page-link" href="#"
+                                        onclick="loadTaskPage('completed', {{ completed_pagination.prev_num or 1 }})"
+                                        aria-label="Previous">
+                                        <span aria-hidden="true">&laquo;</span>
+                                    </a>
+                                </li>
+
+                                {% set start_page = [1, completed_pagination.page - 2]|max %}
+                                {% set end_page = [completed_pagination.total_pages, completed_pagination.page + 2]|min
+                                %}
+
+                                {% if start_page > 1 %}
+                                <li class="page-item custom-page-item disabled"><span
+                                        class="page-link custom-page-link">...</span></li>
+                                {% endif %}
+
+                                {% for page_num in range(start_page, end_page + 1) %}
+                                <li
+                                    class="page-item custom-page-item {{ 'active' if page_num == completed_pagination.page else '' }}">
+                                    <a class="page-link custom-page-link" href="#"
+                                        onclick="loadTaskPage('completed', {{ page_num }})">{{ page_num }}</a>
+                                </li>
+                                {% endfor %}
+
+                                {% if end_page < completed_pagination.total_pages %} <li
+                                    class="page-item custom-page-item disabled"><span
+                                        class="page-link custom-page-link">...</span></li>
+                                    {% endif %}
+
+                                    <li
+                                        class="page-item custom-page-item {{ 'disabled' if not completed_pagination.has_next else '' }}">
+                                        <a class="page-link custom-page-link" href="#"
+                                            onclick="loadTaskPage('completed', {{ completed_pagination.next_num or completed_pagination.total_pages }})"
+                                            aria-label="Next">
+                                            <span aria-hidden="true">&raquo;</span>
+                                        </a>
+                                    </li>
+                                    <li
+                                        class="page-item custom-page-item {{ 'disabled' if not completed_pagination.has_next else '' }}">
+                                        <a class="page-link custom-page-link" href="#"
+                                            onclick="loadTaskPage('completed', {{ completed_pagination.total_pages }})"
+                                            aria-label="Last">
+                                            <span aria-hidden="true">&raquo;&raquo;</span>
+                                        </a>
+                                    </li>
+                            </ul>
+                        </div>
+                        <div class="text-center text-muted mt-2" id="completedInfo">
+                            Showing {{ ((completed_pagination.page - 1) * completed_pagination.per_page + 1) }} to {{
+                            [completed_pagination.page * completed_pagination.per_page, completed_pagination.total]|min
+                            }} of {{ completed_pagination.total }} entries
+                        </div>
+                    </nav>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Create/Edit Task Modal -->
+<div class="modal fade" id="createTaskModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="taskModalTitle">Create New Task</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form action="{{ url_for('create_task_route') }}" method="post" id="taskForm">
+                    <div class="row">
+                        <!-- Task Type Display (shown when editing) -->
+                        <div class="col-md-4 mb-3" id="taskTypeDisplayDiv" style="display: none;">
+                            <label class="form-label">Task Type</label>
+                            <div class="form-control bg-light text-dark" id="displayTaskType" readonly></div>
+                        </div>
+
+                        <!-- Task Type Selection (hidden when editing) -->
+                        <div class="col-md-4 mb-3" id="taskTypeSelectionDiv">
+                            <label for="task_type" class="form-label">Task Type</label>
+                            <select name="task_type" id="task_type" class="form-select" required>
+                                <option value="">Select Task Type</option>
+                                {% if session.get('user_role') == 'admin' %}
+                                <option value="GENERAL">General</option>
+                                {% endif %}
+                                {% if session.get('user_role') in ['admin', 'manager'] %}
+                                <option value="REGULAR">Regular</option>
+                                <option value="SPECIFIC">Specific</option>
+                                {% endif %}
+                            </select>
+                        </div>
+
+                        <!-- Project Selection (conditional) -->
+                        <div id="projectSelectDiv" class="col-md-4 mb-3">
+                            <label for="project" class="form-label">Project <span id="projectRequired">*</span></label>
+                            <select name="project_id" id="project_id" class="form-select select2-project">
+                                <option value="">Select Project</option>
+                                {% for project in projects | sort(attribute='name') %}
+                                <option value="{{ project.id }}">{{ project.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Project Display (shown when editing for managers) -->
+                        <div class="col-md-4 mb-3" id="projectDisplayDiv" style="display: none;">
+                            <label class="form-label">Project</label>
+                            <div class="form-control bg-light text-dark" id="displayProjectText" readonly></div>
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+                            <label for="name" class="form-label">Task Name</label>
+                            <input type="text" name="name" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label for="status" class="form-label">Status</label>
+                            <select name="status" class="form-select">
+                                <option value="not_started">Not Started</option>
+                                <option value="in_progress">In Progress</option>
+                                <option value="completed">Completed</option>
+                                <option value="blocked">Blocked</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="priority" class="form-label">Priority</label>
+                            <select name="priority" class="form-select">
+                                <option value="low">Low</option>
+                                <option value="medium" selected>Medium</option>
+                                <option value="high">High</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="is_billable" class="form-label">Billable</label>
+                            <select name="is_billable" id="isBillableSelect" class="form-select">
+                                <option value="false">No</option>
+                                <option value="true">Yes</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row" id="poDropdownRow" style="display:none;">
+                        <div class="col-md-12 mb-3">
+                            <label class="form-label">Purchase Order <small
+                                    class="text-muted">(optional)</small></label>
+                            <select name="po_id" id="poSelect" class="form-select">
+                                <option value="">— none —</option>
+                            </select>
+                            <small class="text-muted">Only active POs for this project are listed.</small>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-12 mb-3">
+                            <label for="description" class="form-label">Description</label>
+                            <textarea name="description" class="form-control" rows="3"></textarea>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="start_date" class="form-label">Start Date</label>
+                            <input type="date" name="start_date" class="form-control">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="end_date" class="form-label">End Date</label>
+                            <input type="date" name="end_date" class="form-control">
+                        </div>
+                    </div>
+
+                    <!-- Assignees Section (conditional for REGULAR tasks only) -->
+                    {% if session.get('user_role') in ['admin', 'manager'] %}
+                    <div class="row" id="assigneesSection">
+                        <div class="col-md-12 mb-3">
+                            <label for="assignees" class="form-label">Assignees</label>
+                            <select name="assignees" id="assignees" class="form-select select2-assignees-create"
+                                multiple>
+                                {% for user in users %}
+                                <option value="{{ user.id }}">{{ user.email }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-dark" id="submitTaskBtn">
+                            <span class="spinner-border spinner-border-sm d-none" role="status"></span>
+                            <span class="btn-text">Create Task</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Manage Assignees Modal -->
+<div class="modal fade" id="manageAssigneesModal" tabindex="-1" aria-labelledby="manageAssigneesModalLabel"
+    aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="manageAssigneesModalLabel">Manage Assignees - <span
+                        id="modalTaskName"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                {% if session.get('user_role') in ['admin', 'manager'] %}
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <h6 class="mb-3">Add Assignee</h6>
+                        <form action="{{ url_for('update_task_assignees_route') }}" method="post" class="assignee-form">
+                            <input type="hidden" name="task_id" id="modalTaskId">
+                            <select name="add_assignee" class="form-select select2-assignees" aria-label="Add assignee">
+                                <option value="">Search Users...</option>
+                                {% for user in users %}
+                                <option value="{{ user.id }}">{{ user.email }}</option>
+                                {% endfor %}
+                            </select>
+                            <div class="d-flex justify-content-end">
+                                <button type="submit" class="btn btn-primary mt-2">Add</button>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="mb-3">Current Assignees</h6>
+                        <ul class="list-group" id="assigneesList">
+                            <!-- Assignees will be dynamically loaded here -->
+                        </ul>
+                    </div>
+                </div>
+                {% else %}
+                <ul class="list-group" id="assigneesList">
+                    <!-- Assignees will be dynamically loaded here -->
+                </ul>
+                {% endif %}
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

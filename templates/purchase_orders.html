@@ -1,0 +1,271 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="container-fluid p-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0 text-dark">Purchase Orders</h1>
+    {% if session.get('user_role') in ['admin', 'manager'] %}
+    <button type="button" class="btn btn-dark d-flex align-items-center gap-2" data-bs-toggle="modal"
+      data-bs-target="#createPoModal">
+      <i class="fas fa-plus"></i> <span>Create PO</span>
+    </button>
+    {% endif %}
+  </div>
+
+  <!-- Filters -->
+  <form method="get" id="poFilterForm" class="d-flex gap-2 mb-3 flex-wrap align-items-center">
+    <input type="hidden" name="project_id" id="poProjectFilterInput"
+      value="{{ filter_project_id or '' }}">
+
+    <!-- Project filter dropdown -->
+    {% set selected_project_name = filter_projects | selectattr('id', 'equalto', filter_project_id) | map(attribute='name') | first if filter_project_id else None %}
+    <div class="dropdown">
+      <button class="btn btn-dark btn-sm dropdown-toggle" id="poProjectFilterBtn" type="button"
+        data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+        <span id="poProjectFilterLabel">{{ selected_project_name or 'All Projects' }}</span>
+      </button>
+      <div class="dropdown-menu p-2 shadow" style="width: 260px;">
+        <input type="text" class="form-control form-control-sm mb-2" id="poProjectSearchInput"
+          placeholder="Search projects..." autocomplete="off">
+        <div style="max-height: 240px; overflow-y: auto;">
+          <a class="dropdown-item rounded" href="#" data-value="" data-label="All Projects">All Projects</a>
+          {% for p in filter_projects | sort(attribute='name') %}
+          <a class="dropdown-item rounded" href="#" data-value="{{ p.id }}" data-label="{{ p.name }}">{{ p.name }}</a>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <select name="status" class="form-select form-select-sm" style="max-width: 160px;" onchange="this.form.submit()">
+      <option value="">All Status</option>
+      <option value="active" {% if filter_status=='active' %}selected{% endif %}>Active</option>
+      <option value="cancelled" {% if filter_status=='cancelled' %}selected{% endif %}>Cancelled</option>
+    </select>
+    {% if filter_project_id or filter_status %}
+    <a href="{{ url_for('purchase_orders_route') }}" class="btn btn-sm btn-outline-secondary">Clear</a>
+    {% endif %}
+  </form>
+
+  <script>
+  (function () {
+    const menu = document.querySelector('#poProjectFilterBtn + .dropdown-menu');
+    if (!menu) return;
+
+    const searchInput = document.getElementById('poProjectSearchInput');
+    const hiddenInput = document.getElementById('poProjectFilterInput');
+    const label = document.getElementById('poProjectFilterLabel');
+    const btn = document.getElementById('poProjectFilterBtn');
+
+    // Filter items as user types
+    searchInput.addEventListener('input', function () {
+      const term = this.value.toLowerCase();
+      menu.querySelectorAll('a.dropdown-item').forEach(item => {
+        item.style.display = item.textContent.toLowerCase().includes(term) ? '' : 'none';
+      });
+    });
+    searchInput.addEventListener('click', e => e.stopPropagation());
+
+    // Auto-focus search on open
+    btn.addEventListener('shown.bs.dropdown', () => searchInput.focus());
+
+    // Item selection → update hidden input + submit form
+    menu.querySelectorAll('a.dropdown-item').forEach(item => {
+      item.addEventListener('click', function (e) {
+        e.preventDefault();
+        hiddenInput.value = this.dataset.value;
+        label.textContent = this.dataset.label;
+        bootstrap.Dropdown.getOrCreateInstance(btn).hide();
+        document.getElementById('poFilterForm').submit();
+      });
+    });
+  })();
+  </script>
+
+  <div class="card border-0 shadow-sm">
+    <div class="card-body">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead class="table-light">
+            <tr class="text-uppercase small">
+              <th class="px-3">PO #</th>
+              <th class="px-3">Project</th>
+              <th class="px-3 text-end">Budget</th>
+              <th class="px-3">Usage</th>
+              <th class="px-3">Valid From</th>
+              <th class="px-3">Status</th>
+              <th class="px-3"></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for po in purchase_orders %}
+            {% set s = summary_map.get(po.id) %}
+            <tr>
+              <td class="px-3">
+                <div class="fw-semibold">{{ po.po_number }}</div>
+                {% if po.description %}
+                <small class="text-muted">{{ po.description }}</small>
+                {% endif %}
+              </td>
+              <td class="px-3">
+                {% if po.project %}
+                <span class="badge bg-light text-dark border">{{ po.project.name }}</span>
+                {% else %}
+                <span class="text-muted">—</span>
+                {% endif %}
+              </td>
+              <td class="px-3 text-end fw-semibold">{{ '%.2f'|format(s.amount_total) }}</td>
+              <td class="px-3" style="min-width: 150px;">
+                <div class="progress mb-1" style="height: 7px;">
+                  <div
+                    class="progress-bar bg-{{ 'danger' if s.percent_used > 100 else 'warning' if s.percent_used > 70 else 'success' }}"
+                    style="width: {{ [s.percent_used, 100]|min }}%"></div>
+                </div>
+                <small class="{{ 'text-danger fw-semibold' if s.percent_used > 100 else 'text-muted' }}">
+                  {{ s.percent_used }}%
+                </small>
+              </td>
+              <td class="px-3">
+                <span class="text-muted small">{{ po.valid_from }}</span>
+              </td>
+              <td class="px-3">
+                <span class="badge bg-{{ 'success' if po.status == 'active' else 'danger' }}">
+                  {{ po.status|title }}
+                </span>
+              </td>
+              <td class="px-3">
+                <a href="{{ url_for('purchase_order_detail_route', po_id=po.id) }}"
+                  class="btn btn-sm btn-outline-dark">Details</a>
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="7" class="text-center text-muted py-4">No purchase orders found</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if session.get('user_role') in ['admin', 'manager'] %}
+<div class="modal fade" id="createPoModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <form action="{{ url_for('create_purchase_order_route') }}" method="post" id="createPoForm">
+        <div class="modal-header">
+          <h5 class="modal-title">Create Purchase Order</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">PO Number *</label>
+              <input type="text" name="po_number" class="form-control" required placeholder="e.g. ICICI-PO-2026-001">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Amount (INR) *</label>
+              <input type="number" name="amount_total" class="form-control" step="0.01" min="0.01" required>
+              <input type="hidden" name="currency" value="INR">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Valid From *</label>
+              <input type="date" name="valid_from" id="poValidFrom" class="form-control" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Valid Until <small class="text-muted">(optional — leave blank for
+                  open-ended)</small></label>
+              <input type="date" name="valid_until" id="poValidUntil" class="form-control">
+            </div>
+            <div class="col-md-12">
+              <label class="form-label">Description</label>
+              <textarea name="description" class="form-control" rows="2"></textarea>
+            </div>
+            <div class="col-md-12">
+              <label class="form-label">Project *</label>
+              <input type="hidden" name="project_id" id="poModalProjectInput" required>
+              <div class="dropdown">
+                <button class="btn btn-outline-secondary dropdown-toggle w-100 text-start" id="poModalProjectBtn" type="button"
+                  data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+                  <span id="poModalProjectLabel">— select project —</span>
+                </button>
+                <div class="dropdown-menu p-2 shadow" style="width: 100%;">
+                  <input type="text" class="form-control form-control-sm mb-2" id="poModalProjectSearch"
+                    placeholder="Search projects..." autocomplete="off">
+                  <div style="max-height: 220px; overflow-y: auto;">
+                    {% for p in available_projects | sort(attribute='name') %}
+                    <a class="dropdown-item rounded" href="#" data-value="{{ p.id }}" data-label="{{ p.name }}">{{ p.name }}</a>
+                    {% endfor %}
+                  </div>
+                </div>
+              </div>
+              <small class="text-muted">PO will only cover billable tasks under this project.</small>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-dark">Create PO</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.getElementById('createPoForm').addEventListener('submit', function (e) {
+    const from = document.getElementById('poValidFrom').value;
+    const until = document.getElementById('poValidUntil').value;
+    if (from && until && until < from) {
+      e.preventDefault();
+      alert('Valid Until must be on or after Valid From.');
+    }
+    if (!document.getElementById('poModalProjectInput').value) {
+      e.preventDefault();
+      alert('Please select a project.');
+    }
+  });
+
+  (function () {
+    const menu = document.querySelector('#poModalProjectBtn + .dropdown-menu');
+    if (!menu) return;
+
+    const searchInput = document.getElementById('poModalProjectSearch');
+    const hiddenInput = document.getElementById('poModalProjectInput');
+    const label = document.getElementById('poModalProjectLabel');
+    const btn = document.getElementById('poModalProjectBtn');
+
+    searchInput.addEventListener('input', function () {
+      const term = this.value.toLowerCase();
+      menu.querySelectorAll('a.dropdown-item').forEach(item => {
+        item.style.display = item.textContent.toLowerCase().includes(term) ? '' : 'none';
+      });
+    });
+    searchInput.addEventListener('click', e => e.stopPropagation());
+
+    btn.addEventListener('shown.bs.dropdown', () => searchInput.focus());
+
+    menu.querySelectorAll('a.dropdown-item').forEach(item => {
+      item.addEventListener('click', function (e) {
+        e.preventDefault();
+        hiddenInput.value = this.dataset.value;
+        label.textContent = this.dataset.label;
+        label.classList.remove('text-muted');
+        bootstrap.Dropdown.getOrCreateInstance(btn).hide();
+        searchInput.value = '';
+        menu.querySelectorAll('a.dropdown-item').forEach(i => i.style.display = '');
+      });
+    });
+
+    // Reset on modal close
+    document.getElementById('createPoModal').addEventListener('hidden.bs.modal', function () {
+      hiddenInput.value = '';
+      label.textContent = '— select project —';
+      label.classList.add('text-muted');
+      searchInput.value = '';
+      menu.querySelectorAll('a.dropdown-item').forEach(i => i.style.display = '');
+    });
+  })();
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,314 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="main-content p-4">
+    <div class="time-entries-header">
+        <!-- Export is a once-a-month task, so it lives behind a small button
+             instead of taking space from the daily entry work. -->
+        <div class="te-topbar">
+            <button type="button" class="te-download-btn" data-bs-toggle="modal"
+                    data-bs-target="#exportModal" aria-label="Download my entries">
+                <i class="fas fa-download" aria-hidden="true"></i>
+                <span class="te-download-btn__text">Download</span>
+            </button>
+        </div>
+        <div class="date-navigation">
+            <button class="btn btn-link" onclick="changeDate(-1)" id="prevDateBtn">
+                <i class="fas fa-chevron-left"></i>
+            </button>
+            <!-- Two labels; CSS shows the short one on phones so it fits one line. -->
+            <h2 id="currentDate" data-selected-date="{{ selected_date }}">
+                <span class="date-long">{{ current_date.strftime('%A, %Y-%m-%d') }}</span>
+                <span class="date-short">{{ current_date.strftime('%a') }}, {{ current_date.day }} {{ current_date.strftime('%b %Y') }}</span>
+            </h2>
+            <button class="btn btn-link" onclick="changeDate(1)">
+                <i class="fas fa-chevron-right"></i>
+            </button>
+        </div>
+        <!-- Sun-Sat strip: click a day to open it; 0h days stand out so missed
+             days are easy to spot. Filled in by renderWeekStrip() in JS. -->
+        <div class="week-strip" id="weekStrip" data-week="{{ week_hours|tojson|forceescape }}"></div>
+        <div class="total-hours">
+            Day <span id="totalHours">{{ '%g' % total_hours }}</span>h
+            <span class="week-total" id="weekTotalWrap" hidden>
+                &middot; Week <span id="weekTotal"></span>h
+            </span>
+        </div>
+    </div>
+
+    <div class="time-entries-list">
+        {% include '_time_entries_list.html' %}
+    </div>
+
+    <!-- Download a date range of your own entries as Excel. A click-to-pick
+         calendar rather than typed dates; employees needed this for reviews. -->
+    <div class="modal fade" id="exportModal" tabindex="-1" aria-labelledby="exportModalTitle">
+        <div class="modal-dialog modal-lg modal-fullscreen-sm-down">
+            <form class="modal-content ee-modal" action="{{ url_for('time_entries_export_route') }}"
+                  method="get" id="eeForm">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="exportModalTitle">Download my entries</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <!-- .modal-body is the only part that scrolls in the phone
+                     bottom-sheet layout (mobile.css), so all content lives here. -->
+                <div class="modal-body ee-modal__body">
+                    <div class="ee-presets">
+                        <span class="ee-presets__label">Quick pick:</span>
+                        <button type="button" class="ee-preset" data-range="week">This week</button>
+                        <button type="button" class="ee-preset" data-range="month">This month</button>
+                        <button type="button" class="ee-preset" data-range="last-month">Last month</button>
+                    </div>
+                    <div class="ee-card__body">
+                        <div class="ee-cal">
+                            <div id="eeCalendar"
+                                 data-default-from="{{ (current_date.replace(day=1)).strftime('%Y-%m-%d') }}"
+                                 data-default-to="{{ current_date.strftime('%Y-%m-%d') }}"></div>
+                        </div>
+                        <div class="ee-side">
+                            <div class="ee-readout">
+                                <div class="ee-readout__item">
+                                    <span class="ee-readout__label">From</span>
+                                    <span id="eeFromLabel" class="ee-readout__value">&mdash;</span>
+                                </div>
+                                <div class="ee-readout__item">
+                                    <span class="ee-readout__label">To</span>
+                                    <span id="eeToLabel" class="ee-readout__value">&mdash;</span>
+                                </div>
+                                <div class="ee-readout__item">
+                                    <span class="ee-readout__label">Days</span>
+                                    <span id="eeDaysLabel" class="ee-readout__value">&mdash;</span>
+                                </div>
+                            </div>
+                            <input type="hidden" name="from" id="eeFrom"
+                                   value="{{ (current_date.replace(day=1)).strftime('%Y-%m-%d') }}">
+                            <input type="hidden" name="to" id="eeTo"
+                                   value="{{ current_date.strftime('%Y-%m-%d') }}">
+                            <p class="ee-hint" id="eeHint" hidden>Pick both a start and end date.</p>
+                        </div>
+                    </div>
+                </div>
+                <!-- Footer stays visible on phones, so Export never needs a scroll. -->
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="ee-btn" id="eeExport">
+                        <i class="fas fa-file-excel" aria-hidden="true"></i>
+                        <span>Export Excel</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <button class="floating-add-button" data-bs-toggle="modal" data-bs-target="#addEntryModal"
+        onclick="clearTimeEntryForm()">
+        <i class="fas fa-plus"></i>
+    </button>
+
+    <!-- Add/Edit Time Entry Modal -->
+    <div class="modal fade" id="addEntryModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="timeEntryModalTitle">Add Time Entry</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="timeEntryForm">
+                        <input type="hidden" name="entry_id" id="editEntryId">
+                        <input type="hidden" name="task_id" id="hiddenTaskId">
+
+                        <!-- Task Display (shown when editing -- combined name + project context) -->
+                        <div class="mb-3" id="taskDisplayDiv" style="display: none;">
+                            <label class="form-label">Task</label>
+                            <div class="form-control bg-light text-dark" id="displayTaskText" readonly></div>
+                        </div>
+
+                        <!-- Project Filter (narrows task list) -->
+                        <div class="mb-2" id="projectFilterDiv">
+                            <label class="form-label">Project</label>
+                            <select id="modalProjectFilter" class="form-select" onchange="applyProjectFilter()">
+                                <option value="">All Projects</option>
+                            </select>
+                        </div>
+
+                        <!-- Task Selection (single searchable picker for new entries) -->
+                        <div class="mb-3" id="taskSelectionDiv">
+                            <label class="form-label">What did you work on?</label>
+                            <select class="form-control select2" name="task_id" id="selectedTaskId" required>
+                                <option value="">Search for a task...</option>
+                            </select>
+                        </div>
+
+                        <!-- Hours Input -->
+                        <div class="mb-3">
+                            <label class="form-label">Hours</label>
+                            <div class="input-group">
+                                <button type="button" class="btn btn-outline-secondary px-4"
+                                    onclick="decrementHours()">-</button>
+                                <input type="number" name="hours" id="hoursInput" class="form-control text-center"
+                                    step="0.5" min="0.5" max="24" value="2.0" required>
+                                <button type="button" class="btn btn-outline-secondary px-4"
+                                    onclick="incrementHours()">+</button>
+                            </div>
+                        </div>
+
+                        <!-- Comments -->
+                        <div class="mb-3">
+                            <label class="form-label">Comments</label>
+                            <textarea name="comments" id="commentsInput" class="form-control" rows="3"
+                                placeholder="Add a comment..."></textarea>
+                        </div>
+
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                            <button type="submit" class="btn btn-primary" id="submitButton">Add Time Entry</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alert Modal -->
+    <div class="modal fade" id="alertModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Message</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p id="alertMessage"></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-primary" data-bs-dismiss="modal">OK</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div class="modal fade" id="confirmationModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Confirm</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p id="confirmationMessage"></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-danger" id="confirmButton">Delete</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.js"></script>
+<script>
+(function () {
+    var mount = document.getElementById('eeCalendar');
+    if (!mount || typeof flatpickr === 'undefined') return;
+
+    var fromEl = document.getElementById('eeFrom');
+    var toEl = document.getElementById('eeTo');
+    var fromLabel = document.getElementById('eeFromLabel');
+    var toLabel = document.getElementById('eeToLabel');
+    var daysLabel = document.getElementById('eeDaysLabel');
+    var exportBtn = document.getElementById('eeExport');
+    var hint = document.getElementById('eeHint');
+
+    function fmt(d) {
+        return d.toLocaleDateString(undefined,
+            { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+    function iso(d) {
+        return d.getFullYear() + '-' +
+            String(d.getMonth() + 1).padStart(2, '0') + '-' +
+            String(d.getDate()).padStart(2, '0');
+    }
+
+    var start = mount.dataset.defaultFrom;
+    var end = mount.dataset.defaultTo;
+    var fp = null;
+
+    function onRangeChange(dates) {
+        if (dates.length === 2) {
+            fromEl.value = iso(dates[0]);
+            toEl.value = iso(dates[1]);
+            fromLabel.textContent = fmt(dates[0]);
+            toLabel.textContent = fmt(dates[1]);
+            var days = Math.round((dates[1] - dates[0]) / 86400000) + 1;
+            daysLabel.textContent = days;
+            exportBtn.disabled = false;
+            hint.hidden = true;
+        } else {
+            // one endpoint chosen so far -- wait for the second
+            exportBtn.disabled = true;
+            hint.hidden = false;
+        }
+    }
+
+    // flatpickr measures its container when it draws. Inside a hidden modal
+    // that width is 0, so build the calendar the first time the modal is shown.
+    document.getElementById('exportModal').addEventListener('shown.bs.modal', function () {
+        if (fp) return;
+        fp = flatpickr(mount, {
+            mode: 'range',
+            inline: true,
+            dateFormat: 'Y-m-d',
+            defaultDate: [start, end],
+            maxDate: 'today',
+            onChange: onRangeChange
+        });
+    });
+
+    // Quick picks: return [from, to] for a named range. "to" never goes past
+    // today because the calendar does not allow future dates.
+    function presetRange(name) {
+        var today = new Date();
+        today.setHours(0, 0, 0, 0);
+        var y = today.getFullYear();
+        var m = today.getMonth();
+        if (name === 'week') {
+            // calendar weeks start on Sunday, so match that
+            return [new Date(y, m, today.getDate() - today.getDay()), today];
+        }
+        if (name === 'month') {
+            return [new Date(y, m, 1), today];
+        }
+        // last-month: day 0 of this month is the last day of the previous one
+        return [new Date(y, m - 1, 1), new Date(y, m, 0)];
+    }
+
+    document.querySelectorAll('.ee-preset').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            if (!fp) return;
+            var range = presetRange(btn.dataset.range);
+            fp.setDate(range, true);   // true = fire onChange so the readout updates
+            fp.jumpToDate(range[0]);
+        });
+    });
+
+    // seed the readout from the defaults
+    if (start && end) {
+        fromLabel.textContent = fmt(new Date(start + 'T00:00:00'));
+        toLabel.textContent = fmt(new Date(end + 'T00:00:00'));
+        daysLabel.textContent =
+            Math.round((new Date(end) - new Date(start)) / 86400000) + 1;
+    }
+
+    document.getElementById('eeForm').addEventListener('submit', function (e) {
+        if (!fromEl.value || !toEl.value) {
+            e.preventDefault();
+            hint.hidden = false;
+        }
+    });
+})();
+</script>
+{% endblock %}

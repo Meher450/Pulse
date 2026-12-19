@@ -1,0 +1,106 @@
+<div class="sidebar-container d-flex flex-column bg-white border-end shadow-sm">
+  <div class="sidebar-content flex-grow-1 d-flex flex-column p-3">
+    <a href="/" class="d-flex align-items-center mb-3 mb-md-0 me-md-auto text-decoration-none">
+      <span class="d-flex align-items-center ms-2" style="gap:8px;">
+        <i class="fas fa-clock" style="color: var(--accent); font-size: 22px;"></i>
+        <span style="font-weight:700; font-size:17px; color: var(--c-900);">Pulse</span>
+      </span>
+    </a>
+    <hr>
+    <ul class="nav nav-pills flex-column mb-auto">
+      <li class="nav-item mb-2">
+        <a href="{{ url_for('dashboard_route') }}"
+          class="nav-link {% if request.endpoint == 'dashboard_route' %}active bg-dark text-white{% else %}text-dark{% endif %}">
+          <i class="fas fa-home me-2"></i> Dashboard
+        </a>
+      </li>
+      <li class="nav-item mb-2">
+        <a href="{{ url_for('time_entries_route') }}"
+          class="nav-link {% if request.endpoint == 'time_entries_route' %}active bg-dark text-white{% else %}text-dark{% endif %}">
+          <i class="fas fa-clock me-2"></i> Time Entries
+        </a>
+      </li>
+      <li class="nav-item mb-2">
+        <a href="{{ url_for('tasks_route') }}"
+          class="nav-link {% if request.endpoint == 'tasks_route' %}active bg-dark text-white{% else %}text-dark{% endif %}">
+          <i class="fas fa-tasks me-2"></i> Tasks
+        </a>
+      </li>
+      <li class="nav-item mb-2">
+        <a href="{{ url_for('projects_route') }}"
+          class="nav-link {% if request.endpoint == 'projects_route' %}active bg-dark text-white{% else %}text-dark{% endif %}">
+          <i class="fas fa-project-diagram me-2"></i> Projects
+        </a>
+      </li>
+      <li class="nav-item mb-2">
+        <a href="{{ url_for('responsibility_route') }}"
+          class="nav-link {% if request.endpoint == 'responsibility_route' %}active bg-dark text-white{% else %}text-dark{% endif %}">
+          <i class="fas fa-user-shield me-2"></i> Responsibility
+        </a>
+      </li>
+      <li class="nav-item mb-2">
+        <a href="{{ url_for('tickets_dashboard_route') }}"
+          class="nav-link {% if request.endpoint == 'tickets_dashboard_route' %}active bg-dark text-white{% else %}text-dark{% endif %}">
+          <i class="fas fa-ticket-alt me-2"></i> Tickets
+        </a>
+      </li>
+      {% if session.get('user_role') in ['admin', 'manager'] %}
+      <li class="nav-item mb-2">
+        <a href="{{ url_for('purchase_orders_route') }}"
+          class="nav-link {% if request.endpoint and 'purchase_order' in request.endpoint %}active bg-dark text-white{% else %}text-dark{% endif %}">
+          <i class="fas fa-file-invoice-dollar me-2"></i> Purchase Orders
+        </a>
+      </li>
+      <li class="nav-item mb-2">
+        <a href="{{ url_for('time_reporting_route') }}"
+          class="nav-link {% if request.endpoint == 'time_reporting_route' %}active bg-dark text-white{% else %}text-dark{% endif %}">
+          <i class="fas fa-chart-bar me-2"></i> Time Reporting
+        </a>
+      </li>
+      <li class="nav-item mb-2">
+        <a href="{{ url_for('sync_review_route') }}"
+          class="nav-link {% if request.endpoint == 'sync_review_route' %}active bg-dark text-white{% else %}text-dark{% endif %}">
+          <i class="fas fa-sync-alt me-2"></i> Sync Review
+        </a>
+      </li>
+      <li class="nav-item mb-2">
+        <a href="{{ url_for('mis_export_route') }}"
+          class="nav-link {% if request.endpoint == 'mis_export_route' %}active bg-dark text-white{% else %}text-dark{% endif %}">
+          <i class="fas fa-download me-2"></i> MIS Export
+        </a>
+      </li>
+      <li class="nav-item mb-2">
+        <a href="{{ url_for('tickets_manager_view_route') }}"
+          class="nav-link {% if request.endpoint == 'tickets_manager_view_route' %}active bg-dark text-white{% else %}text-dark{% endif %}">
+          <i class="fas fa-chart-pie me-2"></i> Tickets Overview
+        </a>
+      </li>
+      {% endif %}
+      {% if session.get('user_role') == 'admin' %}
+      <li class="nav-item mb-2">
+        <a href="{{ url_for('users_route') }}"
+          class="nav-link {% if request.endpoint == 'users_route' %}active bg-dark text-white{% else %}text-dark{% endif %}">
+          <i class="fas fa-users me-2"></i> Users
+        </a>
+      </li>
+      {% endif %}
+    </ul>
+  </div>
+  <div class="sidebar-profile p-3 border-top">
+    <div class="dropdown">
+      <a href="#" class="d-flex align-items-center text-decoration-none dropdown-toggle" id="dropdownUser"
+        data-bs-toggle="dropdown" aria-expanded="false">
+        <img src="{{ url_for('static', filename='images/default-avatar.png') }}" alt="" width="32" height="32"
+          class="rounded-circle me-2">
+        <strong>{{ session.get('user', {}).get('user_email', 'User') }}</strong>
+      </a>
+      <ul class="dropdown-menu text-small shadow" aria-labelledby="dropdownUser">
+        <li><a class="dropdown-item" href="{{ url_for('profile_route') }}">Profile</a></li>
+        <li>
+          <hr class="dropdown-divider">
+        </li>
+        <li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#logoutModal">Sign out</a></li>
+      </ul>
+    </div>
+  </div>
+</div>

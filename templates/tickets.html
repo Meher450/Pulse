@@ -1,0 +1,1069 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="container-fluid p-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0 text-dark">Tickets</h1>
+    {% if session.get('user_role') in ['admin', 'manager'] %}
+    <button type="button" id="syncNowBtn" class="btn btn-dark d-flex align-items-center gap-2">
+      <i class="fas fa-sync-alt"></i> <span>Sync Now</span>
+    </button>
+    {% endif %}
+  </div>
+
+  <!-- Search -->
+  <div class="mb-3">
+    <div class="position-relative" style="max-width:360px;">
+      <i class="fas fa-search position-absolute text-muted small" style="top:50%; left:14px; transform:translateY(-50%); pointer-events:none;"></i>
+      <input type="text" id="ticketSubjectSearch" class="form-control form-control-sm" style="height:34px; padding-left:36px;"
+             placeholder="Search by ticket subject…" autocomplete="off" value="{{ filter_search or '' }}">
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <form method="get" id="ticketsFilterForm" class="d-flex gap-2 mb-3 flex-wrap align-items-center">
+    <input type="hidden" name="project_id" id="filterProjectId" value="{{ filter_project_id or '' }}">
+    <input type="hidden" name="status" id="filterStatus" value="{{ filter_status or '' }}">
+    <input type="hidden" name="priority" id="filterPriority" value="{{ filter_priority or '' }}">
+    <input type="hidden" name="assigned_user_id" id="filterAssignedUserId" value="{{ filter_assigned_user_id or '' }}">
+    <input type="hidden" name="q" id="filterSearch" value="{{ filter_search or '' }}">
+
+    <!-- Project filter -->
+    <div class="position-relative" style="width:200px;">
+      <div class="form-control form-control-sm d-flex align-items-center justify-content-between filter-dropdown-trigger" id="projectFilterTrigger" style="cursor:pointer; height:31px;">
+        <span id="projectFilterLabel" class="text-truncate me-1">{{ (available_projects | selectattr('id', 'equalto', filter_project_id) | first).name if filter_project_id else 'All Projects' }}</span>
+        <i class="fas fa-chevron-down small" style="pointer-events:none;flex-shrink:0;"></i>
+      </div>
+      <div id="projectFilterOptions" class="dropdown-menu shadow-sm border p-0" style="display:none; position:absolute; z-index:1060; max-height:280px; min-width:100%; width:max-content; max-width:320px;">
+        <div class="p-2 border-bottom bg-light">
+          <input type="text" class="form-control form-control-sm filter-search-input" placeholder="Search projects…" autocomplete="off">
+        </div>
+        <div class="overflow-auto" style="max-height:220px;">
+          <div class="dropdown-item filter-dropdown-option py-2 px-3" data-value="" style="cursor:pointer;">All Projects</div>
+          {% for p in available_projects | sort(attribute='name') %}
+          <div class="dropdown-item filter-dropdown-option py-2 px-3{% if filter_project_id == p.id %} active{% endif %}" data-value="{{ p.id }}" style="cursor:pointer;">{{ p.name }}</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Status filter -->
+    <div class="position-relative" style="width:220px;">
+      <div class="form-control form-control-sm d-flex align-items-center justify-content-between filter-dropdown-trigger" id="statusFilterTrigger" style="cursor:pointer; height:31px;">
+        <span id="statusFilterLabel" class="text-truncate me-1">{{ filter_status or 'All Status' }}</span>
+        <i class="fas fa-chevron-down small" style="pointer-events:none;flex-shrink:0;"></i>
+      </div>
+      <div id="statusFilterOptions" class="dropdown-menu shadow-sm border p-0" style="display:none; position:absolute; z-index:1060; max-height:280px; min-width:100%; width:max-content; max-width:320px;">
+        <div class="p-2 border-bottom bg-light">
+          <input type="text" class="form-control form-control-sm filter-search-input" placeholder="Search status…" autocomplete="off">
+        </div>
+        <div class="overflow-auto" style="max-height:220px;">
+          <div class="dropdown-item filter-dropdown-option py-2 px-3" data-value="" style="cursor:pointer;">All Status</div>
+          {% for s in available_statuses %}
+          <div class="dropdown-item filter-dropdown-option py-2 px-3{% if filter_status == s %} active{% endif %}" data-value="{{ s }}" style="cursor:pointer;">{{ s }}</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Priority filter -->
+    <div class="position-relative" style="width:140px;">
+      <div class="form-control form-control-sm d-flex align-items-center justify-content-between filter-dropdown-trigger" id="priorityFilterTrigger" style="cursor:pointer; height:31px;">
+        <span id="priorityFilterLabel" class="text-truncate me-1">{{ filter_priority or 'All Priority' }}</span>
+        <i class="fas fa-chevron-down small" style="pointer-events:none;flex-shrink:0;"></i>
+      </div>
+      <div id="priorityFilterOptions" class="dropdown-menu shadow-sm border p-0" style="display:none; position:absolute; z-index:1060; max-height:280px; min-width:100%;">
+        <div class="overflow-auto" style="max-height:220px;">
+          <div class="dropdown-item filter-dropdown-option py-2 px-3" data-value="" style="cursor:pointer;">All Priority</div>
+          {% for p in available_priorities %}
+          <div class="dropdown-item filter-dropdown-option py-2 px-3{% if filter_priority == p %} active{% endif %}" data-value="{{ p }}" style="cursor:pointer;">{{ p }}</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Developer filter: admin/manager only -- a plain employee only ever
+         has themselves in `developers`, so the picker has nothing useful to
+         offer them and is hidden entirely rather than shown as a dead control. -->
+    {% if session.get('user_role') in ['admin', 'manager'] %}
+    <div class="position-relative" style="width:200px;">
+      <div class="form-control form-control-sm d-flex align-items-center justify-content-between filter-dropdown-trigger" id="developerFilterTrigger" style="cursor:pointer; height:31px;">
+        <span id="developerFilterLabel" class="text-truncate me-1">
+          {%- if filter_assigned_user_id -%}
+            {%- set matched = developers | selectattr('id', 'equalto', filter_assigned_user_id) | list -%}
+            {{ (matched[0].user_name or matched[0].email) if matched else 'All Developers' }}
+          {%- else -%}All Developers{%- endif -%}
+        </span>
+        <i class="fas fa-chevron-down small" style="pointer-events:none;flex-shrink:0;"></i>
+      </div>
+      <div id="developerFilterOptions" class="dropdown-menu shadow-sm border p-0" style="display:none; position:absolute; z-index:1060; max-height:280px; min-width:100%; width:max-content; max-width:280px;">
+        <div class="p-2 border-bottom bg-light">
+          <input type="text" class="form-control form-control-sm filter-search-input" placeholder="Search developers…" autocomplete="off">
+        </div>
+        <div class="overflow-auto" style="max-height:220px;">
+          <div class="dropdown-item filter-dropdown-option py-2 px-3" data-value="" style="cursor:pointer;">All Developers</div>
+          {% for d in developers | sort(attribute='email') %}
+          <div class="dropdown-item filter-dropdown-option py-2 px-3{% if filter_assigned_user_id == d.id %} active{% endif %}" data-value="{{ d.id }}" style="cursor:pointer;">{{ d.user_name or d.email }}</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if filter_project_id or filter_status or filter_priority or filter_assigned_user_id or filter_search %}
+    <a href="{{ url_for('tickets_dashboard_route') }}" class="btn btn-sm btn-outline-secondary">Clear</a>
+    {% endif %}
+  </form>
+
+  <div class="card border-0 shadow-sm">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr class="text-uppercase small">
+              <th class="px-3">Ticket ID</th>
+              <th class="px-3">Subject</th>
+              <th class="px-3">Status</th>
+              <th class="px-3">Priority</th>
+              <th class="px-3">Project</th>
+              <th class="px-3">Assigned Developer</th>
+              <th class="px-3">Created</th>
+              <th class="px-3">Updated</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for ticket in tickets %}
+            <tr class="ticket-row" style="cursor: pointer;" data-ticket-id="{{ ticket.id }}">
+              <td class="px-3 fw-semibold">#{{ ticket.freshdesk_ticket_id }}</td>
+              <td class="px-3">{{ ticket.subject }}</td>
+              <td class="px-3">
+                {% set status_style = {
+                    'Open':                          'background:#3b82f6;color:#fff;',
+                    'Pending':                       'background:#f59e0b;color:#1a1a1a;',
+                    'Resolved':                      'background:#22c55e;color:#fff;',
+                    'Closed':                        'background:#6b7280;color:#fff;',
+                    'Awaiting Response from Client': 'background:#8b5cf6;color:#fff;',
+                    'Awaiting Response from Support':'background:#0f172a;color:#fff;',
+                    'Assigned to AI Agent':          'background:#e5e7eb;color:#1a1a1a;border:1px solid #d1d5db;'
+                }.get(ticket.status, 'background:#e5e7eb;color:#1a1a1a;border:1px solid #d1d5db;') %}
+                <span class="badge" style="{{ status_style }}">{{ ticket.status }}</span>
+              </td>
+              <td class="px-3">
+                {% set priority_style = {
+                    'Urgent': 'background:#ef4444;color:#fff;',
+                    'High':   'background:#f59e0b;color:#1a1a1a;',
+                    'Medium': 'background:#60a5fa;color:#1a1a1a;',
+                    'Low':    'background:#e5e7eb;color:#1a1a1a;border:1px solid #d1d5db;'
+                }.get(ticket.priority, 'background:#e5e7eb;color:#1a1a1a;border:1px solid #d1d5db;') %}
+                <span class="badge" style="{{ priority_style }}">{{ ticket.priority }}</span>
+              </td>
+              <td class="px-3">
+                {% if ticket.project %}
+                <span class="badge bg-light text-dark border">{{ ticket.project.name }}</span>
+                {% else %}
+                <span class="text-muted">—</span>
+                {% endif %}
+              </td>
+              <td class="px-3">
+                {% if ticket.assigned_user %}
+                {{ ticket.assigned_user.user_name or ticket.assigned_user.email }}
+                {% else %}
+                <span class="text-muted">Unassigned</span>
+                {% endif %}
+              </td>
+              <td class="px-3"><small class="text-muted">{{ ticket.fd_created_at.strftime('%Y-%m-%d %H:%M') }}</small></td>
+              <td class="px-3"><small class="text-muted">{{ ticket.fd_updated_at.strftime('%Y-%m-%d %H:%M') }}</small></td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="8" class="text-center text-muted py-4">No tickets found</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {% if pagination.total_pages > 1 %}
+      <div class="d-flex justify-content-between align-items-center px-3 py-3 border-top">
+        <small class="text-muted">
+          Showing {{ (pagination.page - 1) * 50 + 1 }}–{{ [pagination.page * 50, pagination.total] | min }} of {{ pagination.total }} tickets
+        </small>
+        <nav aria-label="Ticket pagination">
+          <ul class="pagination pagination-sm mb-0">
+            <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+              <a class="page-link" href="{{ url_for('tickets_dashboard_route', page=pagination.page - 1, project_id=filter_project_id, status=filter_status, priority=filter_priority, assigned_user_id=filter_assigned_user_id, q=filter_search) }}">
+                <i class="fas fa-chevron-left"></i>
+              </a>
+            </li>
+
+            {% set start_page = [pagination.page - 2, 1] | max %}
+            {% set end_page   = [start_page + 4, pagination.total_pages] | min %}
+            {% set start_page = [end_page - 4, 1] | max %}
+
+            {% if start_page > 1 %}
+            <li class="page-item">
+              <a class="page-link" href="{{ url_for('tickets_dashboard_route', page=1, project_id=filter_project_id, status=filter_status, priority=filter_priority, assigned_user_id=filter_assigned_user_id, q=filter_search) }}">1</a>
+            </li>
+            {% if start_page > 2 %}
+            <li class="page-item disabled"><span class="page-link">…</span></li>
+            {% endif %}
+            {% endif %}
+
+            {% for p in range(start_page, end_page + 1) %}
+            <li class="page-item {% if p == pagination.page %}active{% endif %}">
+              <a class="page-link" href="{{ url_for('tickets_dashboard_route', page=p, project_id=filter_project_id, status=filter_status, priority=filter_priority, assigned_user_id=filter_assigned_user_id, q=filter_search) }}">{{ p }}</a>
+            </li>
+            {% endfor %}
+
+            {% if end_page < pagination.total_pages %}
+            {% if end_page < pagination.total_pages - 1 %}
+            <li class="page-item disabled"><span class="page-link">…</span></li>
+            {% endif %}
+            <li class="page-item">
+              <a class="page-link" href="{{ url_for('tickets_dashboard_route', page=pagination.total_pages, project_id=filter_project_id, status=filter_status, priority=filter_priority, assigned_user_id=filter_assigned_user_id, q=filter_search) }}">{{ pagination.total_pages }}</a>
+            </li>
+            {% endif %}
+
+            <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+              <a class="page-link" href="{{ url_for('tickets_dashboard_route', page=pagination.page + 1, project_id=filter_project_id, status=filter_status, priority=filter_priority, assigned_user_id=filter_assigned_user_id, q=filter_search) }}">
+                <i class="fas fa-chevron-right"></i>
+              </a>
+            </li>
+          </ul>
+        </nav>
+      </div>
+      {% else %}
+      <div class="px-3 py-2 border-top">
+        <small class="text-muted">{{ pagination.total }} ticket{{ 's' if pagination.total != 1 else '' }}</small>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Ticket Detail Modal -->
+<div class="modal fade" id="ticketDetailModal" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header border-0 pb-0">
+        <div class="w-100">
+          <h5 class="modal-title fw-semibold mb-2" id="ticketDetailSubject">Ticket</h5>
+          <div class="d-flex align-items-center gap-2">
+            <span id="ticketDetailIdBadge" class="text-muted small fw-semibold"></span>
+            <span id="ticketDetailStatusBadge" class="badge rounded-pill px-3"></span>
+            <span id="ticketDetailPriorityBadge" class="badge rounded-pill px-3"></span>
+          </div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body pt-2">
+        <div id="ticketDetailLoading" class="text-center text-muted py-5">
+          <i class="fas fa-spinner fa-spin fa-lg"></i>
+          <div class="mt-2 small">Loading ticket details…</div>
+        </div>
+        <div id="ticketDetailContent" style="display: none;">
+
+          <div class="ticket-detail-section">
+            <h6 class="ticket-detail-heading">Assigned Developer</h6>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+              <span id="ticketAssigneeName" class="text-body"></span>
+              {# Unassign/reassign are never available to a plain employee, on ANY
+                 ticket, regardless of which project it's in -- that's a blanket
+                 role fact, not something that depends on which ticket is open.
+                 Gating it here means these controls simply don't exist in the
+                 DOM for an employee, instead of existing-but-hidden and relying
+                 on JS to keep them hidden on every code path forever. The finer,
+                 per-ticket check (does THIS manager own THIS ticket's project)
+                 still happens in JS below via data.can_unassign/can_reassign,
+                 since that can't be known until the ticket is fetched. #}
+              {% if session.get('user_role') in ['admin', 'manager'] %}
+              <button type="button" id="unassignBtn" class="btn btn-sm btn-outline-danger" style="display:none;">
+                <i class="fas fa-user-minus"></i> Unassign
+              </button>
+              <div id="reassignSection" class="d-none align-items-center gap-2 flex-wrap">
+                <div class="position-relative" style="min-width:180px; max-width:220px;">
+                  <div class="form-control form-control-sm d-flex align-items-center justify-content-between modal-dropdown-trigger" id="reassignTrigger" style="cursor:pointer; height:31px;">
+                    <span id="reassignLabel" class="text-truncate me-1 text-muted">Select developer…</span>
+                    <i class="fas fa-chevron-down small" style="pointer-events:none;"></i>
+                  </div>
+                  <div id="reassignOptions" class="dropdown-menu w-100 shadow-sm border p-0" style="display:none; position:absolute; z-index:1070; max-height:260px;">
+                    <div class="p-2 border-bottom bg-light">
+                      <input type="text" id="reassignSearch" class="form-control form-control-sm" placeholder="Search…" autocomplete="off">
+                    </div>
+                    <div id="reassignOptionsList" class="overflow-auto" style="max-height:200px;"></div>
+                  </div>
+                </div>
+                <input type="hidden" id="reassignSelectedId" value="">
+                <button type="button" id="reassignConfirmBtn" class="btn btn-sm btn-dark">Reassign</button>
+              </div>
+              {% endif %}
+            </div>
+            <div id="assignmentActionStatus" class="small mt-1"></div>
+          </div>
+
+          <div class="ticket-detail-section">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h6 class="ticket-detail-heading mb-0">Co-Developers</h6>
+              <button type="button" id="addCoDevBtn" class="btn btn-sm btn-outline-dark" style="display: none;">
+                <i class="fas fa-user-plus"></i> Add Co-Developer
+              </button>
+            </div>
+            <div id="ticketCoDevelopersList" class="d-flex flex-wrap gap-2"></div>
+
+            <div id="addCoDevPicker" class="d-none gap-2 mt-2 flex-wrap align-items-center">
+              <div class="position-relative" style="min-width:200px; max-width:260px;">
+                <div class="form-control form-control-sm d-flex align-items-center justify-content-between modal-dropdown-trigger" id="coDevTrigger" style="cursor:pointer; height:31px;">
+                  <span id="coDevLabel" class="text-truncate me-1 text-muted">Select developer…</span>
+                  <i class="fas fa-chevron-down small" style="pointer-events:none;"></i>
+                </div>
+                <div id="coDevOptions" class="dropdown-menu w-100 shadow-sm border p-0" style="display:none; position:absolute; z-index:1070; max-height:260px;">
+                  <div class="p-2 border-bottom bg-light">
+                    <input type="text" id="coDevSearch" class="form-control form-control-sm" placeholder="Search…" autocomplete="off">
+                  </div>
+                  <div id="coDevOptionsList" class="overflow-auto" style="max-height:200px;"></div>
+                </div>
+              </div>
+              <input type="hidden" id="coDevSelectedId" value="">
+              <button type="button" id="coDevConfirmBtn" class="btn btn-sm btn-dark">Add</button>
+              <button type="button" id="coDevCancelBtn" class="btn btn-sm btn-outline-secondary">Cancel</button>
+            </div>
+          </div>
+
+          <div class="ticket-detail-section">
+            <h6 class="ticket-detail-heading">Description</h6>
+            <div class="bg-light rounded-3 p-3">
+              <div id="ticketDetailDescription" class="mb-0 text-body"></div>
+            </div>
+          </div>
+
+          <div id="ticketDetailAttachmentsSection" class="ticket-detail-section" style="display: none;">
+            <h6 class="ticket-detail-heading">Attachments</h6>
+            <div id="ticketDetailAttachmentsList" class="d-flex flex-wrap gap-2"></div>
+          </div>
+
+          <div class="ticket-detail-section">
+            <h6 class="ticket-detail-heading">Conversation</h6>
+            <div id="ticketDetailConversations" class="d-flex flex-column gap-2 mb-3"></div>
+
+            <div id="ticketCommentComposer">
+              <textarea id="ticketCommentBody" class="form-control mb-2" rows="3" placeholder="Write a comment…"></textarea>
+              <div class="d-flex justify-content-between align-items-center">
+                <div class="btn-group btn-group-sm" role="group" aria-label="Comment visibility">
+                  <input type="radio" class="btn-check" name="commentVisibility" id="commentVisibilityPrivate" value="private" checked>
+                  <label class="btn btn-outline-secondary" for="commentVisibilityPrivate"><i class="fas fa-lock"></i> Private Note</label>
+
+                  <input type="radio" class="btn-check" name="commentVisibility" id="commentVisibilityPublic" value="public">
+                  <label class="btn btn-outline-secondary" for="commentVisibilityPublic"><i class="fas fa-envelope"></i> Public Reply</label>
+                </div>
+                <button type="button" id="ticketCommentSendBtn" class="btn btn-dark btn-sm">
+                  <i class="fas fa-paper-plane"></i> Send
+                </button>
+              </div>
+              <div id="ticketCommentStatus" class="small mt-2"></div>
+            </div>
+          </div>
+
+          <div class="ticket-detail-section">
+            <h6 class="ticket-detail-heading">Activity</h6>
+            <div id="ticketDetailActivity" class="ticket-detail-timeline"></div>
+          </div>
+
+        </div>
+      </div>
+      <div class="modal-footer border-0">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .ticket-detail-section { margin-bottom: 1.5rem; }
+  .ticket-detail-section:last-child { margin-bottom: 0; }
+  .ticket-detail-heading {
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    font-size: .72rem;
+    font-weight: 700;
+    color: #8a8f98;
+    margin-bottom: .6rem;
+  }
+  .attachment-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .4rem .75rem;
+    border: 1px solid #e3e5e8;
+    border-radius: 8px;
+    background: #fff;
+    font-size: .85rem;
+    color: #333;
+    text-decoration: none;
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  .co-dev-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .35rem .7rem;
+    border-radius: 999px;
+    background: #eef1ff;
+    border: 1px solid #dde3ff;
+    font-size: .82rem;
+    color: #3a4a8a;
+  }
+  .co-dev-chip .remove-co-dev {
+    cursor: pointer;
+    color: #8a93c0;
+  }
+  .co-dev-chip .remove-co-dev:hover {
+    color: #c0392b;
+  }
+  .attachment-chip:hover {
+    border-color: #c7cad0;
+    box-shadow: 0 1px 4px rgba(0,0,0,.06);
+    color: #111;
+  }
+  .conversation-bubble {
+    border-radius: 10px;
+    padding: .75rem .9rem;
+    border: 1px solid transparent;
+  }
+  .conversation-bubble.is-customer { background: #f3f6ff; border-color: #e3e9ff; }
+  .conversation-bubble.is-agent { background: #f1faf3; border-color: #dff2e3; }
+  .conversation-bubble.is-private { background: #fff8e8; border-color: #f5e8c2; }
+  .conversation-label {
+    font-size: .72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .03em;
+  }
+  .conversation-label.is-customer { color: #3a5bd9; }
+  .conversation-label.is-agent { color: #1f8a43; }
+  .conversation-label.is-private { color: #a8790c; }
+  .conversation-body {
+    font-size: .9rem;
+    color: #2a2f36;
+    margin-top: .35rem;
+    word-wrap: break-word;
+  }
+  #ticketDetailDescription img,
+  .conversation-body img {
+    max-width: 100%;
+    height: auto;
+  }
+  .ticket-detail-timeline {
+    border-left: 2px solid #ececec;
+    margin-left: .4rem;
+    padding-left: 1rem;
+  }
+  .timeline-item {
+    position: relative;
+    padding-bottom: .85rem;
+    font-size: .85rem;
+  }
+  .timeline-item:last-child { padding-bottom: 0; }
+  .timeline-item::before {
+    content: '';
+    position: absolute;
+    left: -1.28rem;
+    top: .3rem;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #c7cad0;
+  }
+  .timeline-item .timeline-text { color: #2a2f36; }
+  .timeline-item .timeline-time { color: #9aa0a8; font-size: .78rem; }
+</style>
+
+<script>
+document.addEventListener('click', function (e) {
+  const row = e.target.closest('.ticket-row');
+  if (!row) return;
+  openTicketDetail(row.dataset.ticketId);
+});
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str || '';
+  return div.innerHTML;
+}
+
+function sanitizeHtml(html) {
+  if (!html) return '';
+  // Freshdesk ticket/conversation bodies are end-customer-authored HTML (often
+  // forwarded emails) -- never trust them as-is. DOMPurify strips scripts,
+  // event handlers, etc. before this ever touches innerHTML.
+  return DOMPurify.sanitize(html, { ADD_ATTR: ['target'] });
+}
+
+function attachmentChip(a) {
+  const safeUrl = (a.url && a.url.startsWith('http')) ? a.url : '#';
+  return `<a href="${safeUrl}" target="_blank" rel="noopener" class="attachment-chip">
+    <i class="fas fa-paperclip text-muted"></i> ${escapeHtml(a.name)}
+  </a>`;
+}
+
+let currentTicketDetailId = null;
+
+function openTicketDetail(ticketId) {
+  currentTicketDetailId = ticketId;
+  // getOrCreateInstance (not `new Modal(...)`) so a refresh never spins up a
+  // second instance on top of the one already showing -- creating a second
+  // instance was adding a second .modal-backdrop that never got cleaned up
+  // on close, leaving the page stuck behind a grey, unclickable overlay.
+  const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('ticketDetailModal'));
+  document.getElementById('ticketDetailLoading').style.display = '';
+  document.getElementById('ticketDetailContent').style.display = 'none';
+  document.getElementById('ticketDetailSubject').textContent = 'Loading…';
+  document.getElementById('ticketDetailIdBadge').textContent = '';
+  document.getElementById('ticketCommentBody').value = '';
+  document.getElementById('ticketCommentStatus').innerHTML = '';
+  modal.show();
+  loadTicketDetailContent(ticketId);
+}
+
+// Fetches + repaints the modal body only -- does NOT touch the Modal
+// instance/backdrop. Use this (not openTicketDetail) to refresh content
+// while the modal is already open, e.g. after adding/removing a co-developer.
+function loadTicketDetailContent(ticketId) {
+  fetch(`/tickets/${ticketId}`)
+    .then(response => response.json())
+    .then(data => {
+      if (data.error) {
+        document.getElementById('ticketDetailSubject').textContent = 'Error';
+        document.getElementById('ticketDetailLoading').innerHTML = `<div class="text-danger">${escapeHtml(data.error)}</div>`;
+        return;
+      }
+
+      document.getElementById('ticketDetailSubject').textContent = data.subject || 'Ticket';
+      // Freshdesk's own ticket number, matching what the table row shows --
+      // not our internal DB row id (ticketId), which is only meaningful for
+      // this app's own /tickets/<id> routing, never meant to be user-facing.
+      document.getElementById('ticketDetailIdBadge').textContent = data.freshdesk_ticket_id ? `#${data.freshdesk_ticket_id}` : '';
+
+      const STATUS_STYLE = {
+        'Open':                          'background:#3b82f6;color:#fff;',
+        'Pending':                       'background:#f59e0b;color:#1a1a1a;',
+        'Resolved':                      'background:#22c55e;color:#fff;',
+        'Closed':                        'background:#6b7280;color:#fff;',
+        'Awaiting Response from Client': 'background:#8b5cf6;color:#fff;',
+        'Awaiting Response from Support':'background:#0f172a;color:#fff;',
+        'Assigned to AI Agent':          'background:#e5e7eb;color:#1a1a1a;border:1px solid #d1d5db;',
+      };
+      const PRIORITY_STYLE = {
+        'Urgent': 'background:#ef4444;color:#fff;',
+        'High':   'background:#f59e0b;color:#1a1a1a;',
+        'Medium': 'background:#60a5fa;color:#1a1a1a;',
+        'Low':    'background:#e5e7eb;color:#1a1a1a;border:1px solid #d1d5db;',
+      };
+      const statusBadge = document.getElementById('ticketDetailStatusBadge');
+      statusBadge.textContent = data.status;
+      statusBadge.className = 'badge rounded-pill px-3';
+      statusBadge.style.cssText = STATUS_STYLE[data.status] || 'background:#e5e7eb;color:#1a1a1a;';
+
+      const priorityBadge = document.getElementById('ticketDetailPriorityBadge');
+      priorityBadge.textContent = data.priority;
+      priorityBadge.className = 'badge rounded-pill px-3';
+      priorityBadge.style.cssText = PRIORITY_STYLE[data.priority] || 'background:#e5e7eb;color:#1a1a1a;';
+
+      renderCoDevelopers(data);
+
+      if (data.freshdesk_unavailable) {
+        document.getElementById('ticketDetailDescription').innerHTML =
+          '<p class="text-muted">Could not load ticket details — Freshdesk is currently unavailable. Try again later.</p>';
+      } else {
+        document.getElementById('ticketDetailDescription').innerHTML = data.description_html
+          ? sanitizeHtml(data.description_html)
+          : '(no description provided)';
+      }
+
+      const attachSection = document.getElementById('ticketDetailAttachmentsSection');
+      const attachList = document.getElementById('ticketDetailAttachmentsList');
+      attachList.innerHTML = '';
+      if (data.attachments && data.attachments.length) {
+        attachSection.style.display = '';
+        attachList.innerHTML = data.attachments.map(attachmentChip).join('');
+      } else {
+        attachSection.style.display = 'none';
+      }
+
+      const publicReplyRadio = document.getElementById('commentVisibilityPublic');
+      const publicReplyLabel = publicReplyRadio ? publicReplyRadio.nextElementSibling : null;
+      if (publicReplyRadio) {
+        if (data.can_send_public_reply) {
+          publicReplyRadio.style.display = '';
+          if (publicReplyLabel) publicReplyLabel.style.display = '';
+        } else {
+          publicReplyRadio.style.display = 'none';
+          if (publicReplyLabel) publicReplyLabel.style.display = 'none';
+          document.getElementById('commentVisibilityPrivate').checked = true;
+        }
+      }
+
+      const convContainer = document.getElementById('ticketDetailConversations');
+      convContainer.innerHTML = '';
+      if (data.conversations && data.conversations.length) {
+        data.conversations.forEach(c => {
+          if (c.private && !data.can_view_private_notes) return;
+          const kind = c.private ? 'private' : (c.incoming ? 'customer' : 'agent');
+          const label = c.private ? 'Private Note' : (c.incoming ? 'Customer Reply' : 'Agent Reply');
+          const attachHtml = (c.attachments && c.attachments.length)
+            ? `<div class="d-flex flex-wrap gap-2 mt-2">${c.attachments.map(attachmentChip).join('')}</div>`
+            : '';
+          const div = document.createElement('div');
+          div.className = `conversation-bubble is-${kind}`;
+          div.innerHTML = `
+            <div class="d-flex justify-content-between align-items-baseline">
+              <span class="conversation-label is-${kind}">${label}</span>
+              <span class="text-muted" style="font-size:.75rem;">${formatTimestamp(c.created_at)}</span>
+            </div>
+            <div class="conversation-body">${sanitizeHtml(c.body_html)}</div>
+            ${attachHtml}
+          `;
+          convContainer.appendChild(div);
+        });
+      } else {
+        convContainer.innerHTML = '<div class="text-muted small">No conversation yet.</div>';
+      }
+
+      // Assignee section
+      const assigneeEl = document.getElementById('ticketAssigneeName');
+      assigneeEl.textContent = data.assigned_user_name || 'Unassigned';
+
+      // unassignBtn/reassignSection only exist in the DOM at all for
+      // admin/manager (see the server-side role guard around them above) --
+      // an employee's page never receives this markup, so these are
+      // null-checked rather than assumed present.
+      const unassignBtn = document.getElementById('unassignBtn');
+      if (unassignBtn) {
+        unassignBtn.style.display = data.can_unassign ? '' : 'none';
+      }
+
+      const reassignSection = document.getElementById('reassignSection');
+      if (reassignSection) {
+        // Bootstrap's .d-flex utility is `display:flex!important`, which beats
+        // a plain (non-!important) inline style.display set via JS -- the
+        // element's style.display would read back "none" correctly, yet still
+        // render as flex, because the stylesheet's !important rule wins the
+        // cascade over inline. Toggle the .d-flex/.d-none classes instead
+        // (same pattern already used for #addCoDevPicker below), never both
+        // via raw style.display on an element carrying a Bootstrap display
+        // utility class.
+        if (data.can_reassign) {
+          reassignSection.classList.remove('d-none');
+          reassignSection.classList.add('d-flex');
+          document.getElementById('reassignLabel').textContent = 'Select developer…';
+          document.getElementById('reassignLabel').classList.add('text-muted');
+          document.getElementById('reassignSelectedId').value = '';
+          fetch(`/projects/${data.project_id || 0}/support-developers`)
+            .then(r => r.json())
+            .then(devs => {
+              if (!devs.length) {
+                reassignSection.classList.add('d-none');
+                reassignSection.classList.remove('d-flex');
+                return;
+              }
+              populateModalDropdown('reassignOptionsList', 'reassignLabel', 'reassignSelectedId', 'reassignOptions', devs.map(d => ({ value: d.id, label: d.user_name || d.email })));
+            });
+        } else {
+          reassignSection.classList.add('d-none');
+          reassignSection.classList.remove('d-flex');
+        }
+      }
+
+      const activity = (data.audit_log || []).map(e => {
+        if (e.event_type === 'status_change') {
+          return {
+            time: e.changed_at,
+            text: `Status changed from <strong>${escapeHtml(e.old_value || 'none')}</strong> to <strong>${escapeHtml(e.new_value)}</strong>`,
+          };
+        } else if (e.event_type === 'unassignment') {
+          return {
+            time: e.changed_at,
+            text: `Unassigned from <strong>${escapeHtml(e.old_value || '')}</strong>`,
+          };
+        } else if (e.event_type === 'reassignment') {
+          return {
+            time: e.changed_at,
+            text: `Reassigned from <strong>${escapeHtml(e.old_value || 'unassigned')}</strong> to <strong>${escapeHtml(e.new_value)}</strong>`,
+          };
+        } else {
+          return {
+            time: e.changed_at,
+            text: `Assigned to <strong>${escapeHtml(e.new_value)}</strong>`,
+          };
+        }
+      });
+
+      const activityContainer = document.getElementById('ticketDetailActivity');
+      if (activity.length) {
+        activityContainer.innerHTML = activity.map(item => `
+          <div class="timeline-item">
+            <div class="timeline-text">${item.text}</div>
+            <div class="timeline-time">${item.time}</div>
+          </div>
+        `).join('');
+      } else {
+        activityContainer.innerHTML = '<div class="text-muted small">No activity recorded yet.</div>';
+      }
+
+      document.getElementById('ticketDetailLoading').style.display = 'none';
+      document.getElementById('ticketDetailContent').style.display = '';
+    })
+    .catch(error => {
+      console.error('Error loading ticket detail:', error);
+      document.getElementById('ticketDetailLoading').innerHTML = '<div class="text-danger">Failed to load ticket details.</div>';
+    });
+}
+
+function formatTimestamp(value) {
+  if (!value) return '';
+  const d = new Date(value);
+  if (isNaN(d)) return value;
+  return d.toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+function renderCoDevelopers(data) {
+  const listEl = document.getElementById('ticketCoDevelopersList');
+  const addBtn = document.getElementById('addCoDevBtn');
+  const picker = document.getElementById('addCoDevPicker');
+
+  listEl.innerHTML = '';
+  if (data.co_developers && data.co_developers.length) {
+    data.co_developers.forEach(cd => {
+      const chip = document.createElement('span');
+      chip.className = 'co-dev-chip';
+      chip.innerHTML = `<i class="fas fa-user"></i> ${escapeHtml(cd.name)}`;
+      if (data.can_manage_co_developers) {
+        const removeIcon = document.createElement('i');
+        removeIcon.className = 'fas fa-times remove-co-dev';
+        removeIcon.addEventListener('click', () => removeCoDeveloper(cd.user_id));
+        chip.appendChild(removeIcon);
+      }
+      listEl.appendChild(chip);
+    });
+  } else {
+    listEl.innerHTML = '<span class="text-muted small">No co-developers added.</span>';
+  }
+
+  picker.classList.add('d-none');
+  picker.classList.remove('d-flex');
+  if (data.can_manage_co_developers) {
+    addBtn.style.display = '';
+    const items = (data.eligible_co_developers || []).map(dev => ({ value: dev.id, label: dev.name }));
+    document.getElementById('coDevLabel').textContent = 'Select developer…';
+    document.getElementById('coDevLabel').classList.add('text-muted');
+    document.getElementById('coDevSelectedId').value = '';
+    populateModalDropdown('coDevOptionsList', 'coDevLabel', 'coDevSelectedId', 'coDevOptions', items);
+  } else {
+    addBtn.style.display = 'none';
+  }
+}
+
+document.getElementById('addCoDevBtn').addEventListener('click', function () {
+  const picker = document.getElementById('addCoDevPicker');
+  picker.classList.remove('d-none');
+  picker.classList.add('d-flex');
+});
+
+document.getElementById('coDevCancelBtn').addEventListener('click', function () {
+  const picker = document.getElementById('addCoDevPicker');
+  picker.classList.add('d-none');
+  picker.classList.remove('d-flex');
+});
+
+document.getElementById('coDevConfirmBtn').addEventListener('click', function () {
+  const userId = document.getElementById('coDevSelectedId').value;
+  if (!userId) return;
+
+  fetch(`/tickets/${currentTicketDetailId}/co-developers`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ user_id: parseInt(userId, 10) }),
+  })
+    .then(response => response.json().then(data => ({ ok: response.ok, data })))
+    .then(({ ok, data }) => {
+      if (ok && data.success) {
+        loadTicketDetailContent(currentTicketDetailId);
+      } else {
+        alert(data.message || 'Failed to add co-developer.');
+      }
+    })
+    .catch(error => {
+      console.error('Error adding co-developer:', error);
+      alert('Failed to add co-developer.');
+    });
+});
+
+function removeCoDeveloper(userId) {
+  fetch(`/tickets/${currentTicketDetailId}/co-developers/${userId}`, { method: 'DELETE' })
+    .then(response => response.json().then(data => ({ ok: response.ok, data })))
+    .then(({ ok, data }) => {
+      if (ok && data.success) {
+        loadTicketDetailContent(currentTicketDetailId);
+      } else {
+        alert(data.message || 'Failed to remove co-developer.');
+      }
+    })
+    .catch(error => {
+      console.error('Error removing co-developer:', error);
+      alert('Failed to remove co-developer.');
+    });
+}
+
+document.getElementById('ticketCommentSendBtn').addEventListener('click', function () {
+  const body = document.getElementById('ticketCommentBody').value.trim();
+  const statusEl = document.getElementById('ticketCommentStatus');
+  if (!body) {
+    statusEl.innerHTML = '<span class="text-danger">Comment cannot be empty.</span>';
+    return;
+  }
+  if (!currentTicketDetailId) return;
+
+  const isPrivate = document.getElementById('commentVisibilityPrivate').checked;
+  const sendBtn = document.getElementById('ticketCommentSendBtn');
+  sendBtn.disabled = true;
+  statusEl.innerHTML = '<span class="text-muted"><i class="fas fa-spinner fa-spin"></i> Sending…</span>';
+
+  fetch(`/tickets/${currentTicketDetailId}/comments`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ body: body, private: isPrivate }),
+  })
+    .then(response => response.json().then(data => ({ ok: response.ok, data })))
+    .then(({ ok, data }) => {
+      sendBtn.disabled = false;
+      if (ok && data.success) {
+        statusEl.innerHTML = '<span class="text-success"><i class="fas fa-check"></i> Comment posted.</span>';
+        document.getElementById('ticketCommentBody').value = '';
+      } else {
+        statusEl.innerHTML = `<span class="text-danger">${escapeHtml(data.message || 'Failed to post comment.')}</span>`;
+      }
+    })
+    .catch(error => {
+      sendBtn.disabled = false;
+      console.error('Error posting comment:', error);
+      statusEl.innerHTML = '<span class="text-danger">Failed to post comment.</span>';
+    });
+});
+
+// unassignBtn/reassignConfirmBtn only exist in the DOM for admin/manager
+// (see the server-side role guard in the modal markup) -- guard the listener
+// registration itself, since an employee's page never has these elements and
+// addEventListener on null would throw, aborting every script statement
+// after it on the page (filters, search, all other dropdowns included).
+const unassignBtnEl = document.getElementById('unassignBtn');
+if (unassignBtnEl) {
+  unassignBtnEl.addEventListener('click', function () {
+    const statusEl = document.getElementById('assignmentActionStatus');
+    statusEl.innerHTML = '<span class="text-muted"><i class="fas fa-spinner fa-spin"></i> Unassigning…</span>';
+    fetch(`/tickets/${currentTicketDetailId}/unassign`, { method: 'POST' })
+      .then(r => r.json())
+      .then(data => {
+        if (data.success) {
+          document.getElementById('ticketAssigneeName').textContent = 'Unassigned';
+          document.getElementById('unassignBtn').style.display = 'none';
+          statusEl.innerHTML = '<span class="text-success">Unassigned successfully.</span>';
+          setTimeout(() => { statusEl.innerHTML = ''; }, 3000);
+        } else {
+          statusEl.innerHTML = `<span class="text-danger">${escapeHtml(data.message)}</span>`;
+        }
+      })
+      .catch(() => { statusEl.innerHTML = '<span class="text-danger">Failed to unassign.</span>'; });
+  });
+}
+
+const reassignConfirmBtnEl = document.getElementById('reassignConfirmBtn');
+if (reassignConfirmBtnEl) {
+  reassignConfirmBtnEl.addEventListener('click', function () {
+  const userId = document.getElementById('reassignSelectedId').value;
+  const statusEl = document.getElementById('assignmentActionStatus');
+  if (!userId) { statusEl.innerHTML = '<span class="text-danger">Please select a developer.</span>'; return; }
+  statusEl.innerHTML = '<span class="text-muted"><i class="fas fa-spinner fa-spin"></i> Reassigning…</span>';
+  fetch(`/tickets/${currentTicketDetailId}/reassign`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ user_id: parseInt(userId, 10) }),
+  })
+    .then(r => r.json())
+    .then(data => {
+      if (data.success) {
+        document.getElementById('ticketAssigneeName').textContent = data.new_assignee;
+        statusEl.innerHTML = '<span class="text-success">Reassigned successfully.</span>';
+        setTimeout(() => { statusEl.innerHTML = ''; }, 3000);
+      } else {
+        statusEl.innerHTML = `<span class="text-danger">${escapeHtml(data.message)}</span>`;
+      }
+    })
+    .catch(() => { statusEl.innerHTML = '<span class="text-danger">Failed to reassign.</span>'; });
+  });
+}
+
+// ── Searchable dropdown helpers ──────────────────────────────────────────────
+
+function makeFilterDropdown(triggerId, optionsId, hiddenId, labelId) {
+  const trigger = document.getElementById(triggerId);
+  const options = document.getElementById(optionsId);
+  if (!trigger || !options) return; // e.g. developer filter, hidden for non-admin/manager
+  const searchInput = options.querySelector('.filter-search-input');
+  const chevron = trigger.querySelector('i');
+
+  trigger.addEventListener('click', function (e) {
+    e.stopPropagation();
+    const isOpen = options.style.display !== 'none';
+    document.querySelectorAll('.filter-dropdown-panel').forEach(p => { p.style.display = 'none'; });
+    document.querySelectorAll('.filter-dropdown-trigger i').forEach(i => { i.className = 'fas fa-chevron-down small'; });
+    if (!isOpen) {
+      options.style.display = 'block';
+      chevron.className = 'fas fa-chevron-up small';
+      setTimeout(() => searchInput && searchInput.focus(), 80);
+    }
+  });
+
+  options.classList.add('filter-dropdown-panel');
+
+  if (searchInput) {
+    searchInput.addEventListener('input', function () {
+      const term = this.value.toLowerCase();
+      options.querySelectorAll('.filter-dropdown-option').forEach(opt => {
+        opt.classList.toggle('d-none', term !== '' && !opt.textContent.toLowerCase().includes(term));
+      });
+    });
+    searchInput.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeAllFilterDropdowns(); });
+  }
+
+  options.querySelectorAll('.filter-dropdown-option').forEach(opt => {
+    opt.addEventListener('click', function () {
+      const val = this.dataset.value;
+      const label = this.textContent.trim();
+      document.getElementById(hiddenId).value = val;
+      document.getElementById(labelId).textContent = label;
+      closeAllFilterDropdowns();
+      document.getElementById('ticketsFilterForm').submit();
+    });
+  });
+
+  options.addEventListener('click', e => e.stopPropagation());
+}
+
+function closeAllFilterDropdowns() {
+  document.querySelectorAll('.filter-dropdown-panel').forEach(p => { p.style.display = 'none'; });
+  document.querySelectorAll('.filter-dropdown-trigger i').forEach(i => { i.className = 'fas fa-chevron-down small'; });
+}
+
+document.addEventListener('click', closeAllFilterDropdowns);
+
+makeFilterDropdown('projectFilterTrigger', 'projectFilterOptions', 'filterProjectId', 'projectFilterLabel');
+makeFilterDropdown('statusFilterTrigger', 'statusFilterOptions', 'filterStatus', 'statusFilterLabel');
+makeFilterDropdown('priorityFilterTrigger', 'priorityFilterOptions', 'filterPriority', 'priorityFilterLabel');
+makeFilterDropdown('developerFilterTrigger', 'developerFilterOptions', 'filterAssignedUserId', 'developerFilterLabel');
+
+// ── Subject search ──────────────────────────────────────────────────────
+(function () {
+  const searchBox = document.getElementById('ticketSubjectSearch');
+  const hiddenSearch = document.getElementById('filterSearch');
+  let debounceTimer = null;
+  searchBox.addEventListener('input', function () {
+    hiddenSearch.value = this.value.trim();
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => document.getElementById('ticketsFilterForm').submit(), 450);
+  });
+  searchBox.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      clearTimeout(debounceTimer);
+      hiddenSearch.value = this.value.trim();
+      document.getElementById('ticketsFilterForm').submit();
+    }
+  });
+})();
+
+// ── Modal searchable dropdown helper ────────────────────────────────────────
+
+function populateModalDropdown(listId, labelId, hiddenId, panelId, items) {
+  const list = document.getElementById(listId);
+  list.innerHTML = items.length
+    ? items.map(item => `<div class="dropdown-item modal-dropdown-option py-2 px-3" data-value="${item.value}" style="cursor:pointer;">${escapeHtml(String(item.label))}</div>`).join('')
+    : '<div class="dropdown-item text-muted py-2 px-3">No options available</div>';
+
+  list.querySelectorAll('.modal-dropdown-option').forEach(opt => {
+    opt.addEventListener('click', function () {
+      document.getElementById(hiddenId).value = this.dataset.value;
+      const lbl = document.getElementById(labelId);
+      lbl.textContent = this.textContent.trim();
+      lbl.classList.remove('text-muted');
+      document.getElementById(panelId).style.display = 'none';
+      const trigger = document.getElementById(panelId.replace('Options', 'Trigger'));
+      if (trigger) trigger.querySelector('i').className = 'fas fa-chevron-down small';
+    });
+  });
+}
+
+function makeModalDropdown(triggerId, optionsId, searchId) {
+  const trigger = document.getElementById(triggerId);
+  const options = document.getElementById(optionsId);
+  const search = document.getElementById(searchId);
+  if (!trigger) return;
+  const chevron = trigger.querySelector('i');
+
+  trigger.addEventListener('click', function (e) {
+    e.stopPropagation();
+    const isOpen = options.style.display !== 'none';
+    if (isOpen) {
+      options.style.display = 'none';
+      chevron.className = 'fas fa-chevron-down small';
+    } else {
+      options.style.display = 'block';
+      chevron.className = 'fas fa-chevron-up small';
+      setTimeout(() => search && search.focus(), 80);
+    }
+  });
+
+  if (search) {
+    search.addEventListener('input', function () {
+      const term = this.value.toLowerCase();
+      options.querySelectorAll('.modal-dropdown-option').forEach(opt => {
+        opt.classList.toggle('d-none', term !== '' && !opt.textContent.toLowerCase().includes(term));
+      });
+    });
+    search.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        options.style.display = 'none';
+        chevron.className = 'fas fa-chevron-down small';
+      }
+    });
+  }
+
+  options.addEventListener('click', e => e.stopPropagation());
+  document.addEventListener('click', function () {
+    options.style.display = 'none';
+    chevron.className = 'fas fa-chevron-down small';
+  });
+}
+
+makeModalDropdown('reassignTrigger', 'reassignOptions', 'reassignSearch');
+makeModalDropdown('coDevTrigger', 'coDevOptions', 'coDevSearch');
+
+const syncNowBtn = document.getElementById('syncNowBtn');
+if (syncNowBtn) {
+  syncNowBtn.addEventListener('click', function () {
+    syncNowBtn.disabled = true;
+    syncNowBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>Syncing…</span>';
+    fetch('{{ url_for("manual_ticket_sync_route") }}', { method: 'POST' })
+      .then(() => {
+        syncNowBtn.innerHTML = '<i class="fas fa-check"></i> <span>Sync started</span>';
+        setTimeout(() => {
+          syncNowBtn.disabled = false;
+          syncNowBtn.innerHTML = '<i class="fas fa-sync-alt"></i> <span>Sync Now</span>';
+        }, 3000);
+      })
+      .catch(() => {
+        syncNowBtn.disabled = false;
+        syncNowBtn.innerHTML = '<i class="fas fa-sync-alt"></i> <span>Sync Now</span>';
+        alert('Failed to start sync.');
+      });
+  });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "layout.html" %}
+{% block page_styles %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@600;700;800&family=Poppins:wght@400;500&family=Questrial&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="landing">
+  {# Wrapper so that from tablet up the clock is clipped to its own grid
+     column and can never reach the text. #}
+  <div class="landing__clock-wrap">
+  <svg class="landing__clock" viewBox="0 0 300 300" fill="none" aria-hidden="true">
+    <circle cx="150" cy="150" r="140" stroke="currentColor" stroke-width="11"/>
+    <path d="M150 62 V150" stroke="currentColor" stroke-width="11" stroke-linecap="round"/>
+    <path d="M150 150 L86 205" stroke="currentColor" stroke-width="11" stroke-linecap="round"/>
+  </svg>
+  </div>
+
+  <div class="landing__inner">
+    <p class="landing__eyebrow">Welcome to</p>
+    <h1 class="landing__title"><i class="fas fa-clock" style="font-size: 0.7em; margin-right: 10px;"></i>Pulse</h1>
+    <p class="landing__blurb">Comprehensive Time Management Platform</p>
+
+    <div class="landing__actions">
+      <a href="{{ url_for('login_route') }}" class="landing__login">Log In</a>
+      {# Only before the first admin exists, so a fresh install can be set up. #}
+      {% if not admin_exists %}
+      <a href="{{ url_for('signup_route') }}" class="landing__secondary">Sign up as Admin</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

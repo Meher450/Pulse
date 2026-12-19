@@ -1,0 +1,56 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="main-content p-4">
+    <div class="time-reporting-header">
+        <h1>Team's Sync</h1>
+        <div class="month-navigation">
+            <button onclick="changeMonth(-1)" class="btn btn-link">
+                <i class="fas fa-chevron-left"></i>
+            </button>
+            <span id="currentMonth">{{ current_month }}</span>
+            <button onclick="changeMonth(1)" class="btn btn-link">
+                <i class="fas fa-chevron-right"></i>
+            </button>
+            <div id="loadingSpinner" class="spinner-border spinner-border-sm text-primary ms-2" role="status" style="display: none;">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        </div>
+        <div class="search-box">
+            <input type="text" id="userSearch" class="form-control" placeholder="Search by name...">
+        </div>
+    </div>
+    
+    <div class="time-reporting-content">
+        <div class="table-wrapper">
+            <table class="table table-sm table-hover">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th class="sortable" data-sort="days">
+                            Days Logged
+                            <i class="fas fa-sort sort-icon" data-column="days"></i>
+                        </th>
+                        <th class="sortable" data-sort="hours">
+                            Total Hours
+                            <i class="fas fa-sort sort-icon" data-column="hours"></i>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for stat in reportee_stats %}
+                    <tr>
+                        <td>{{ stat.name }}</td>
+                        <td>{{ stat.days_logged }}</td>
+                        <td>{{ "%.1f"|format(stat.total_hours) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/time_reporting.js') }}"></script>
+{% endblock %}

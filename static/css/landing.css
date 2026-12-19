@@ -1,0 +1,175 @@
+/* ==========================================================================
+   Landing / post-logout screen
+   Black ground, an oversized clock bleeding off the top-right, and the
+   welcome block sitting low-left.
+   ========================================================================== */
+
+:root {
+  --landing-accent: var(--accent, #7b4dff);
+
+  /* Glacial Indifference is not on Google Fonts and is not installed here, so
+     it cannot be served. Questrial is the closest geometric sans available and
+     stands in. The real face is listed first: drop the woff2 into
+     static/fonts/, add an @font-face, and it takes over with no other change. */
+  --font-display: 'League Spartan', 'Poppins', sans-serif;
+  --font-body: 'Glacial Indifference', 'Questrial', 'Poppins', sans-serif;
+  --font-ui: 'Poppins', sans-serif;
+}
+
+body:has(.landing) {
+  margin: 0 !important;
+  padding: 0 !important;
+  background: #000;
+  overflow-x: hidden;
+}
+
+body:has(.landing) .mobile-nav,
+body:has(.landing) .sidebar-container,
+body:has(.landing) .mobile-topbar { display: none !important; }
+
+body:has(.landing) > .d-flex { display: block !important; }
+
+.landing {
+  position: relative;
+  min-height: 100dvh;
+  display: flex;
+  align-items: flex-end;
+  background: #000;
+  overflow: hidden;
+  padding: var(--sp-4) var(--sp-3)
+           calc(var(--sp-5) + env(safe-area-inset-bottom, 0px));
+}
+
+/* Only the left half is on screen; the rest runs off the right edge. Sized
+   against the viewport height so the circle never reaches the top or bottom —
+   it is never clipped flat, it simply extends past one edge. */
+.landing {
+  --clock-size: min(58vh, 88vw);
+}
+
+.landing__clock {
+  position: absolute;
+  top: 34%;
+  right: calc(var(--clock-size) / -2);   /* exactly half off the right edge */
+  transform: translateY(-50%);
+  width: var(--clock-size);
+  aspect-ratio: 1;
+  color: #fff;
+  pointer-events: none;
+}
+
+.landing__inner {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+}
+
+.landing__eyebrow {
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  color: rgba(255, 255, 255, 0.72);
+  margin: 0 0 2px;
+}
+
+.landing__title {
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  /* modern.css sets `h1..h6 { color: #000 !important }`. */
+  color: var(--landing-accent) !important;
+  margin: 0 0 6px;
+}
+
+.landing__blurb {
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.92);
+  margin: 0 0 var(--sp-3);
+}
+
+.landing__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+.landing__login {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 26px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--landing-accent);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color .12s ease, transform .12s ease;
+}
+
+.landing__login:hover { background: rgba(255, 255, 255, .88); color: var(--landing-accent); }
+.landing__login:active { transform: translateY(1px); }
+
+.landing__secondary {
+  font-size: var(--t-small);
+  color: rgba(255, 255, 255, 0.55);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.landing__secondary:hover { color: #fff; }
+
+/* From tablet up the clock sits to the side and the block is centred in a
+   column, so the composition does not stretch across a wide screen. */
+/* From tablet up the page is a two-column grid: text left, clock right. The
+   clock is confined to its own column and clipped there, so it can never
+   reach the text however wide or narrow the window is. */
+@media (min-width: 768px) {
+  .landing {
+    --clock-size: min(74vh, 52vw);
+    display: grid;
+    grid-template-columns: minmax(280px, 1fr) 1fr;
+    /* The single row must fill the page. Left to size itself it took the
+       height of the text column (~326px), so the clock centred inside that
+       and hung off the top of the screen. */
+    grid-template-rows: minmax(0, 1fr);
+    align-items: center;
+    column-gap: var(--sp-4);
+    padding: var(--sp-5) var(--sp-5);
+  }
+
+  .landing__inner {
+    grid-column: 1;
+    max-width: 460px;
+  }
+
+  /* No clipping here: overflow:hidden was what cut the circle flat across the
+     top and bottom. The clock simply hangs off the right of the page, and
+     body overflow-x keeps that from creating a scrollbar. */
+  .landing__clock-wrap {
+    grid-column: 2;
+    position: static;
+  }
+
+  .landing__clock {
+    position: absolute;
+    top: 50%;
+    right: calc(var(--clock-size) / -2);
+    transform: translateY(-50%);
+    width: var(--clock-size);
+  }
+
+  .landing__title { font-size: 44px; }
+  .landing__eyebrow { font-size: 18px; }
+  .landing__blurb { font-size: 14px; }
+  .landing__login { font-size: 14px; min-height: 44px; }
+}

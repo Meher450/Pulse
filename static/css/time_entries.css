@@ -1,0 +1,630 @@
+.time-entries-container {
+    padding: 2rem;
+}
+
+.time-entries-header {
+    margin-bottom: 0rem;
+    position: sticky;
+    top: 0;
+    background: white;
+    z-index: 100;
+    padding: 1rem;
+}
+
+.date-navigation {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.date-navigation h2 {
+    color: #000000 !important;
+    font-weight: 600;
+    margin-bottom: 1rem;
+    /* Fixed-width box so the arrows don't shift when the day name changes
+       ("Friday" vs "Wednesday"). em = scales with the heading's font size;
+       13em fits the longest label, "Wednesday, 2026-09-30". */
+    flex: 0 1 13em;
+    min-width: 0;
+    text-align: center;
+    font-variant-numeric: tabular-nums;   /* every digit the same width */
+}
+
+/* Fix navigation arrow colors */
+.date-navigation .btn-link {
+    color: #000000 !important;
+    text-decoration: none;
+}
+
+.date-navigation .btn-link:hover,
+.date-navigation .btn-link:focus {
+    color: #333333 !important;
+    text-decoration: none;
+}
+
+.date-navigation .btn-link i {
+    color: #000000 !important;
+    font-size: 1.2rem;
+}
+
+.date-navigation .btn-link:hover i,
+.date-navigation .btn-link:focus i {
+    color: #333333 !important;
+}
+
+.total-hours {
+    text-align: center;
+    font-size: 1.1rem;
+    font-weight: 500;
+    margin-bottom: 1rem;
+}
+
+.time-entries-list {
+    display: flex;
+    flex-direction: column;
+    width: 100%; /* Ensure full width */
+    padding: 0 0.5rem; /* Minimal horizontal padding */
+}
+
+.time-entry-row {
+    padding: 1rem;
+    border-bottom: 1px solid #e0e0e0;
+    width: 100%;
+}
+
+.time-entry-row:last-child {
+    border-bottom: none;
+}
+
+.entry-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 0.5rem;
+    width: 100%;
+}
+
+.task-info {
+    flex: 0 0 75%;
+    padding-right: 1rem;
+}
+
+/* Fix task name font size - make it smaller and more readable */
+.task-info h3 {
+    color: #000000 !important;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    font-size: 1.1rem !important; /* Reduced from default h3 size */
+    line-height: 1.3;
+}
+
+.hours {
+    flex: 0 0 25%;
+    text-align: right;
+    font-weight: 500;
+    color: #000000;
+    font-size: 1.1rem;
+}
+
+.comments {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    margin: 0.5rem 0;
+}
+
+.entry-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 0.5rem;
+}
+
+.entry-actions {
+    display: flex;
+    gap: 0.5rem;
+}
+
+/* Fix status badge colors - make submitted status green */
+.badge.bg-primary {
+    background-color: #28a745 !important; /* Green for submitted status */
+    color: #ffffff !important;
+}
+
+.badge.bg-success {
+    background-color: #28a745 !important; /* Keep approved as green */
+    color: #ffffff !important;
+}
+
+.badge.bg-danger {
+    background-color: #dc3545 !important; /* Keep rejected as red */
+    color: #ffffff !important;
+}
+
+.badge.bg-warning {
+    background-color: #ffc107 !important; /* Keep draft as yellow */
+    color: #000000 !important;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 2rem;
+    color: var(--text-muted);
+}
+
+.empty-state i {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    color: #000000;
+}
+
+.floating-add-button {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background-color: #000000 !important;
+    color: white;
+    border: none;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    font-size: 1.5rem;
+    z-index: 1000;
+    transition: all 0.3s ease;
+}
+
+.floating-add-button:hover {
+    background-color: #333333 !important;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(0,0,0,0.4);
+}
+
+@media (max-width: 768px) {
+    .task-info h3 {
+        font-size: 1rem !important; /* Even smaller on mobile */
+    }
+    
+    .hours {
+        font-size: 0.9rem;
+    }
+    
+    .comments {
+        font-size: 0.8rem;
+    }
+    
+    .entry-actions .btn {
+        padding: 0.25rem 0.5rem;
+        font-size: 0.8rem;
+    }
+    
+    .floating-add-button {
+        bottom: calc(var(--mobile-nav-height) + 1rem);
+    }
+}
+
+.select2-container {
+    width: 100% !important;
+}
+
+.select2-container .select2-selection--single {
+    height: 38px;
+    border: 1px solid #ced4da;
+    border-radius: 4px;
+}
+
+.select2-container--default .select2-selection--single .select2-selection__rendered {
+    line-height: 36px;
+    padding-left: 12px;
+}
+
+.select2-container--default .select2-selection--single .select2-selection__arrow {
+    height: 36px;
+}
+
+.select2-dropdown {
+    border: 1px solid #ced4da;
+    border-radius: 4px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.select2-results {
+    max-height: 250px;
+    overflow-y: auto;
+}
+
+.select2-results__options {
+    margin: 0;
+    padding: 0;
+}
+
+.select2-results__option {
+    padding: 4px 8px;
+    margin: 0;
+    border-bottom: 1px solid #eee;
+}
+
+.select2-results__option:last-child {
+    border-bottom: none;
+}
+
+.select2-container--default .select2-results__option--highlighted[aria-selected] {
+    background-color: #f8f9fa;
+    color: #333;
+}
+
+.time-entry-card {
+    background: #ffffff;
+    border-radius: 1rem;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 2px 16px rgba(0,0,0,0.06);
+    border: none;
+    color: #000000;
+}
+
+.time-entry-form {
+    background: #ffffff;
+    border-radius: 1rem;
+    padding: 1.5rem;
+    box-shadow: 0 2px 16px rgba(0,0,0,0.06);
+    border: none;
+}
+
+.btn-primary {
+    background-color: #000000 !important;
+    border-color: #000000 !important;
+    color: white !important;
+}
+
+.btn-primary:hover,
+.btn-primary:focus {
+    background-color: #333333 !important;
+    border-color: #333333 !important;
+    color: white !important;
+}
+
+.entry-actions .btn {
+    margin-right: 0.5rem;
+}
+
+/* ---- Header: small Download button ---- */
+.te-topbar {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.te-download-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border: 1px solid #d6d6e0;
+    border-radius: 8px;
+    background: #fff;
+    color: #16161d;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .15s;
+}
+
+.te-download-btn:hover { background: #f3f3f7; }
+
+/* ---- Week strip: 7 clickable days with hours ---- */
+.week-strip {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+    max-width: 640px;
+    margin: 0 auto 0.75rem;
+}
+/* display:grid above would otherwise override the hidden attribute */
+.week-strip[hidden] { display: none; }
+
+.week-day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 8px 0;
+    border: 1px solid #e6e6ee;
+    border-radius: 10px;
+    background: #fff;
+    color: #16161d;
+    cursor: pointer;
+    font-variant-numeric: tabular-nums;
+    transition: background .15s, border-color .15s;
+}
+.week-day:hover { background: #f3f3f7; }
+.week-day__name {
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #77778a;
+}
+.week-day__num { font-size: 1rem; font-weight: 700; }
+.week-day__hours { font-size: 0.75rem; font-weight: 600; }
+
+/* 0h days: muted, so the days with logged time stand out */
+.week-day.is-empty .week-day__hours { color: #b0b0bf; }
+
+.week-day.is-selected,
+.week-day.is-selected:hover {
+    background: #000;
+    border-color: #000;
+    color: #fff;
+}
+.week-day.is-selected .week-day__name,
+.week-day.is-selected .week-day__hours { color: #fff; }
+
+.week-total { color: #77778a; font-weight: 500; }
+.week-total[hidden] { display: none; }
+
+@media (max-width: 480px) {
+    .week-strip { gap: 4px; }
+    .week-day { padding: 6px 0; border-radius: 8px; }
+    .week-day__num { font-size: 0.9rem; }
+    .week-day__hours { font-size: 0.68rem; }
+}
+
+/* Desktop shows the long date; the phone block below swaps to the short one */
+.date-navigation h2 .date-short { display: none; }
+
+/* ---- Phone layout ---- */
+@media (max-width: 767.98px) {
+    /* Less empty space above the date */
+    .time-entries-header { padding: 0.25rem 0 0.5rem; }
+
+    /* Date row and the Download icon share one row:
+       column 1 = arrows + date, column 2 = download. Strip and totals span both. */
+    .time-entries-header {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        column-gap: 8px;
+    }
+    .te-topbar { grid-column: 2; grid-row: 1; }
+    .date-navigation { grid-column: 1; grid-row: 1; gap: 0.25rem; margin-bottom: 0; }
+    .week-strip,
+    .total-hours { grid-column: 1 / -1; }
+    .week-strip { margin-top: 0.75rem; }
+
+    /* Short date on one line: "Wed, 21 Oct 2026" */
+    .date-navigation h2 {
+        flex-basis: 9em;
+        margin-bottom: 0;
+        white-space: nowrap;
+    }
+    .date-navigation h2 .date-long { display: none; }
+    .date-navigation h2 .date-short { display: inline; }
+
+    /* Icon-only download; the button keeps its aria-label for screen readers */
+    .te-download-btn { padding: 8px 10px; }
+    .te-download-btn__text { display: none; }
+
+    .total-hours { font-size: 0.95rem; margin-bottom: 0.5rem; }
+
+    /* Entry row: text gets full width, action buttons drop to their own row.
+       display:contents lets .hours and the button group join the row's flex
+       layout directly, so they can be placed independently. */
+    .te-entry { flex-wrap: wrap; }
+    .te-entry__main { flex: 1 1 0; min-width: 0; }
+    .te-entry__side { display: contents; }
+    .te-entry .hours { flex: 0 0 auto; }
+    .te-entry__actions {
+        order: 3;
+        flex: 1 1 100%;
+        display: flex;
+        gap: 0.5rem !important;
+        margin-top: 0.75rem !important;
+    }
+    .te-entry__actions .btn {
+        flex: 1;
+        border-radius: 8px !important;   /* undo btn-group's joined corners */
+        padding: 0.4rem 0;
+    }
+
+    /* Room at the bottom so the floating + never covers the last entry */
+    .time-entries-list { padding-bottom: 88px; }
+}
+
+/* ---- Download my entries modal: click-to-pick calendar export ---- */
+.ee-modal {
+    --ee-accent: var(--accent, #7b4dff);
+    --ee-accent-dim: var(--accent-dim, rgba(123, 77, 255, 0.12));
+    --ee-line: #e6e6ee;
+    --ee-ink: #16161d;
+    --ee-muted: #77778a;
+}
+
+/* presets and the calendar row carry their own padding */
+.ee-modal__body { padding: 0; }
+
+/* Export lives in the modal footer, next to Cancel */
+.ee-modal .modal-footer .ee-btn {
+    width: auto;
+    margin-top: 0;
+    padding: 10px 18px;
+}
+
+/* Quick-pick row above the calendar */
+.ee-presets {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 22px 0;
+}
+.ee-presets__label {
+    font-size: 0.8rem;
+    color: var(--ee-muted);
+}
+.ee-preset {
+    padding: 5px 12px;
+    border: 1px solid var(--ee-line);
+    border-radius: 999px;
+    background: #fafafb;
+    color: var(--ee-ink);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.ee-preset:hover {
+    border-color: var(--ee-accent);
+    background: var(--ee-accent-dim);
+}
+
+/* Calendar and side column, side by side; the calendar gets the room */
+.ee-card__body {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 26px;
+    padding: 12px 22px 22px;
+    align-items: stretch;
+}
+
+/* the big calendar: grows to take most of the width */
+.ee-cal {
+    flex: 1 1 380px;
+    min-width: 300px;
+}
+
+/* slim column beside it: From / To / Days stacked, then the button */
+.ee-side {
+    flex: 0 1 210px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+/* ---- flatpickr: larger cells, small type ---- */
+.ee-cal .flatpickr-calendar {
+    width: 100% !important;
+    max-width: 100%;
+    box-shadow: none;
+    border: 1px solid var(--ee-line);
+    border-radius: 12px;
+    padding-bottom: 6px;
+}
+.ee-cal .flatpickr-rContainer,
+.ee-cal .flatpickr-days,
+.ee-cal .dayContainer {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 100% !important;
+}
+.ee-cal .flatpickr-day {
+    max-width: 14.2857%;
+    flex-basis: 14.2857%;
+    height: 54px;                   /* bigger cells */
+    line-height: 54px;
+    font-size: 0.82rem;             /* small numerals */
+    border-radius: 10px;
+}
+.ee-cal span.flatpickr-weekday {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--ee-muted);
+}
+.ee-cal .flatpickr-current-month,
+.ee-cal .flatpickr-current-month .flatpickr-monthDropdown-months,
+.ee-cal .flatpickr-current-month input.cur-year {
+    font-size: 0.95rem;
+}
+.ee-cal .flatpickr-months .flatpickr-month { color: var(--ee-ink); height: 44px; }
+.ee-cal .flatpickr-months .flatpickr-prev-month,
+.ee-cal .flatpickr-months .flatpickr-next-month { padding: 11px; }
+
+.ee-cal .flatpickr-day.selected,
+.ee-cal .flatpickr-day.startRange,
+.ee-cal .flatpickr-day.endRange {
+    background: var(--ee-accent);
+    border-color: var(--ee-accent);
+    color: #fff;
+}
+.ee-cal .flatpickr-day.selected:hover,
+.ee-cal .flatpickr-day.startRange:hover,
+.ee-cal .flatpickr-day.endRange:hover {
+    background: #6a3ef0; border-color: #6a3ef0;
+}
+.ee-cal .flatpickr-day.inRange {
+    background: var(--ee-accent-dim);
+    border-color: var(--ee-accent-dim);
+    box-shadow: -5px 0 0 var(--ee-accent-dim), 5px 0 0 var(--ee-accent-dim);
+}
+.ee-cal .flatpickr-day.today { border-color: var(--ee-accent); }
+.ee-cal .flatpickr-day:hover {
+    background: var(--ee-accent-dim); border-color: var(--ee-accent-dim);
+}
+
+/* Readout: small stacked chips in the side column */
+.ee-readout {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.ee-readout__item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    border: 1px solid var(--ee-line);
+    border-radius: 9px;
+    background: #fafafb;
+}
+.ee-readout__label {
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--ee-muted);
+}
+.ee-readout__value {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--ee-ink);
+    font-variant-numeric: tabular-nums;
+}
+
+.ee-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    width: 100%;
+    margin-top: auto;              /* pin the button to the bottom of the column */
+    padding: 12px 20px;
+    border: none;
+    border-radius: 10px;
+    background: var(--ee-accent);
+    color: #fff;
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .15s, transform .05s, box-shadow .15s;
+    box-shadow: 0 8px 20px -10px var(--ee-accent);
+}
+.ee-btn:hover { background: #6a3ef0; }
+.ee-btn:active { transform: translateY(1px); }
+.ee-btn:disabled { background: #c9c9d6; box-shadow: none; cursor: not-allowed; }
+.ee-btn:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--ee-accent-dim), 0 8px 20px -10px var(--ee-accent);
+}
+
+.ee-hint { margin: 0; font-size: 0.8rem; color: #b3304a; text-align: center; }
+
+/* Phone: stack the side column under the calendar, shorter cells */
+@media (max-width: 639.98px) {
+    .ee-card__body { gap: 18px; }
+    .ee-cal { flex: 1 1 100%; min-width: 0; }
+    .ee-side { flex: 1 1 100%; }
+    /* Footer buttons share the width, like the app's other bottom sheets */
+    .ee-modal .modal-footer .ee-btn { flex: 1; }
+    .ee-cal .flatpickr-day { height: 44px; line-height: 44px; }
+}

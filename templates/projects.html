@@ -1,0 +1,1200 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="container-fluid p-4">
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0 text-dark">Projects</h1>
+        <div class="d-flex align-items-center gap-2">
+            {% if session.get('user_role') == 'admin' %}
+            <button type="button" class="btn btn-dark d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#createProjectModal">
+                <i class="fas fa-plus"></i>
+                <span>Create New Project</span>
+            </button>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Main Content Card -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <span class="fw-semibold text-secondary" style="font-size: 0.95rem;">Manage and track projects</span>
+            </div>
+
+            <!-- Projects Table -->
+            <div class="table-responsive">
+                <table class="table table-hover align-middle table-stack">
+                    <thead class="table-light">
+                        <tr class="text-uppercase small">
+                            <th scope="col" class="px-3">Name</th>
+                            <th scope="col" class="px-3" style="min-width: 280px;">Description</th>
+                            <th scope="col" class="px-3">Status</th>
+                            <th scope="col" class="px-3">Created</th>
+                            <th scope="col" class="px-3">Managers</th>
+                            <th scope="col" class="px-3">Members</th>
+                            <th scope="col" class="px-3">Support Developers</th>
+                            <th scope="col" class="px-3">Freshdesk Group</th>
+                            {% if session.get('user_role') == 'admin' %}
+                            <th scope="col" class="px-3" style="width: 110px; white-space: nowrap;">Actions</th>
+                            {% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for project in projects %}
+                        <tr>
+                            <td class="px-3" data-label="Name">
+                                <div class="fw-semibold">{{ project.name }}</div>
+                            </td>
+                            <td class="px-3" style="max-width: 180px;" data-label="Description">
+                                <span class="text-muted">{{ project.description or 'No description' }}</span>
+                            </td>
+                            <td class="px-3" data-label="Status">
+                                {% if session.get('user_role') == 'admin' %}
+                                <form action="{{ url_for('update_project_status_route') }}" method="post" class="d-inline">
+                                    <input type="hidden" name="project_id" value="{{ project.id }}">
+                                    <select name="status" class="form-select form-select-sm" onchange="this.form.submit()" style="min-width: 120px;">
+                                        <option value="planning" {% if project.status == 'planning' %}selected{% endif %}>Planning</option>
+                                        <option value="in_progress" {% if project.status == 'in_progress' %}selected{% endif %}>In Progress</option>
+                                        <option value="completed" {% if project.status == 'completed' %}selected{% endif %}>Completed</option>
+                                    </select>
+                                </form>
+                                {% else %}
+                                <span class="badge bg-{{ 'primary' if project.status == 'in_progress' else 'success' if project.status == 'completed' else 'warning' }}">
+                                    {{ project.status|title }}
+                                </span>
+                                {% endif %}
+                            </td>
+                            <td class="px-3" data-label="Created">
+                                <span class="text-muted">{{ project.created_at.strftime('%Y-%m-%d') }}</span>
+                            </td>
+                            <td class="px-3" data-label="Managers">
+                                <button type="button" 
+                                        class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 managers-btn" 
+                                        data-project-id="{{ project.id }}"
+                                        {% if session.get('user_role') != 'admin' %}disabled{% endif %}>
+                                    <i class="fas fa-users"></i>
+                                    <span>{{ project.managers|length }}</span>
+                                </button>
+                            </td>
+                            <td class="px-3" data-label="Members">
+                                {% set is_manager = project.managers|selectattr('id', 'equalto', current_user.id)|list|length > 0 %}
+                                {% set can_manage = session.get('user_role') == 'admin' or (session.get('user_role') == 'manager' and is_manager) %}
+                                <button type="button"
+                                        class="btn btn-sm d-inline-flex align-items-center gap-1 members-btn {% if can_manage %}btn-outline-primary{% else %}btn-outline-secondary{% endif %}"
+                                        data-project-id="{{ project.id }}"
+                                        data-user-role="{{ 'admin' if session.get('user_role') == 'admin' else 'manager' if is_manager else 'member' }}"
+                                        {% if not can_manage %}disabled title="Only admins or project managers can manage members"{% endif %}>
+                                    <i class="fas fa-user-plus"></i>
+                                    <span>{{ project.members.count() }}</span>
+                                </button>
+                            </td>
+                            <td class="px-3" data-label="Support Developers">
+                                <button type="button"
+                                        class="btn btn-sm d-inline-flex align-items-center gap-1 support-devs-btn {% if can_manage %}btn-outline-primary{% else %}btn-outline-secondary{% endif %}"
+                                        data-project-id="{{ project.id }}"
+                                        data-project-name="{{ project.name }}"
+                                        {% if not can_manage %}disabled title="Only admins or project managers can manage support developers"{% endif %}>
+                                    <i class="fas fa-headset"></i>
+                                    <span>{{ project.support_developers.count() }}</span>
+                                </button>
+                            </td>
+                            <td class="px-3" data-label="Freshdesk Group">
+                                {% if project.freshdesk_group_id and freshdesk_group_names.get(project.freshdesk_group_id) %}
+                                <span class="badge bg-light text-dark border">{{ freshdesk_group_names[project.freshdesk_group_id] }}</span>
+                                {% elif project.freshdesk_group_id %}
+                                <span class="badge bg-light text-dark border">Group #{{ project.freshdesk_group_id }}</span>
+                                {% else %}
+                                <span class="text-muted">— Not mapped —</span>
+                                {% endif %}
+                            </td>
+                            {% if session.get('user_role') == 'admin' %}
+                            <td class="px-3" style="white-space: nowrap;" data-label="Actions">
+                                <div class="d-flex gap-2 align-items-center">
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-dark edit-project-btn"
+                                            data-project-id="{{ project.id }}"
+                                            data-project-name="{{ project.name }}"
+                                            data-project-description="{{ project.description or '' }}"
+                                            data-project-rate="{{ project.default_hourly_rate if project.default_hourly_rate is not none else '' }}"
+                                            data-project-fd-group="{{ project.freshdesk_group_id or '' }}">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <form action="{{ url_for('delete_project_route') }}" method="post" class="d-inline" onsubmit="return confirm('Are you sure you want to delete this project?');">
+                                        <input type="hidden" name="project_id" value="{{ project.id }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                            {% endif %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Create Project Modal -->
+<div class="modal fade" id="createProjectModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Create New Project</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form action="{{ url_for('create_project_route') }}" method="post">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="name" class="form-label">Project Name</label>
+                            <input type="text" name="name" class="form-control" placeholder="Enter project name" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="description" class="form-label">Description</label>
+                            <input type="text" name="description" class="form-control" placeholder="Enter project description">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="default_hourly_rate" class="form-label">Default Hourly Rate (INR)</label>
+                            <input type="number" name="default_hourly_rate" class="form-control" step="0.01" min="0" placeholder="e.g. 500.00">
+                            <small class="form-text text-muted">Used to bill time entries against POs. Leave empty if not billable yet.</small>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Freshdesk Group</label>
+                            <input type="hidden" name="freshdesk_group_id" id="createProjectFdGroup" value="">
+                            <div class="position-relative">
+                                <div class="form-control d-flex align-items-center justify-content-between fd-group-trigger" id="createFdGroupTrigger" style="cursor:pointer; min-height:38px;">
+                                    <span id="createFdGroupLabel" class="text-muted text-truncate me-1">— Not mapped —</span>
+                                    <i class="fas fa-chevron-down" style="pointer-events:none;"></i>
+                                </div>
+                                <div id="createFdGroupOptions" class="dropdown-menu w-100 shadow-sm border p-0" style="display:none; position:absolute; z-index:1060; max-height:300px;">
+                                    <div class="p-2 border-bottom bg-light">
+                                        <input type="text" id="createFdGroupSearch" class="form-control form-control-sm" placeholder="Search groups…" autocomplete="off">
+                                    </div>
+                                    <div id="createFdGroupList" class="overflow-auto" style="max-height:240px;"></div>
+                                </div>
+                            </div>
+                            <small class="form-text text-muted">Optional — leave unmapped if this project has no Freshdesk tickets.</small>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-12 mb-3">
+                            <label for="managers" class="form-label">Managers</label>
+                            <div class="position-relative">
+                                <select id="managersSelect" name="managers" class="form-select" multiple style="display: none;">
+                                    {% for user in available_managers %}
+                                    <option value="{{ user.id }}">{{ user.email }}</option>
+                                    {% endfor %}
+                                </select>
+                                <div id="managersDropdown" class="form-control d-flex align-items-center justify-content-between" style="cursor: pointer; min-height: 38px;">
+                                    <span id="managersDisplay" class="text-muted">Select managers...</span>
+                                    <i class="fas fa-chevron-down" style="pointer-events: none;"></i>
+                                </div>
+                                <div id="managersOptions" class="dropdown-menu w-100 shadow-sm border" style="max-height: 300px; overflow-y: auto; display: none; position: absolute; z-index: 1056;">
+                                    <!-- Search Box -->
+                                    <div class="p-2 border-bottom bg-light">
+                                        <input type="text" id="managerSearch" class="form-control form-control-sm" placeholder="Search managers..." autocomplete="off">
+                                    </div>
+                                    <!-- Manager Options -->
+                                    <div id="managerOptionsList">
+                                        {% for user in available_managers %}
+                                        <label class="dropdown-item d-flex align-items-center manager-option py-2 px-3" style="cursor: pointer;" data-email="{{ user.email|lower }}">
+                                            <input type="checkbox" value="{{ user.id }}" class="form-check-input me-2" onchange="updateManagersDisplay()">
+                                            <span class="manager-email">{{ user.email }}</span>
+                                        </label>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                            <small class="form-text text-muted">Select one or more managers for this project</small>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-dark">
+                            <span class="btn-text">Create Project</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Project Modal -->
+<div class="modal fade" id="editProjectModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form action="{{ url_for('update_project_route') }}" method="post">
+                <div class="modal-header">
+                    <h5 class="modal-title">Edit Project</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" name="project_id" id="editProjectId">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Project Name</label>
+                            <input type="text" name="name" id="editProjectName" class="form-control" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Description</label>
+                            <input type="text" name="description" id="editProjectDescription" class="form-control">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Default Hourly Rate (INR)</label>
+                            <input type="number" name="default_hourly_rate" id="editProjectRate" class="form-control" step="0.01" min="0" placeholder="e.g. 500.00">
+                            <small class="form-text text-muted">Leave empty to keep the project non-billable.</small>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Freshdesk Group</label>
+                            <input type="hidden" name="freshdesk_group_id" id="editProjectFdGroup" value="">
+                            <div class="position-relative">
+                                <div class="form-control d-flex align-items-center justify-content-between fd-group-trigger" id="editFdGroupTrigger" style="cursor:pointer; min-height:38px;">
+                                    <span id="editFdGroupLabel" class="text-muted text-truncate me-1">— Not mapped —</span>
+                                    <i class="fas fa-chevron-down" style="pointer-events:none;"></i>
+                                </div>
+                                <div id="editFdGroupOptions" class="dropdown-menu w-100 shadow-sm border p-0" style="display:none; position:absolute; z-index:1060; max-height:300px;">
+                                    <div class="p-2 border-bottom bg-light">
+                                        <input type="text" id="editFdGroupSearch" class="form-control form-control-sm" placeholder="Search groups…" autocomplete="off">
+                                    </div>
+                                    <div id="editFdGroupList" class="overflow-auto" style="max-height:240px;"></div>
+                                </div>
+                            </div>
+                            <small class="form-text text-muted">Tickets from this Freshdesk group will sync into this project and become eligible for round robin assignment.</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-dark">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Manage Project Managers Modal -->
+<div class="modal fade" id="manageManagersModal" tabindex="-1" aria-labelledby="manageManagersModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="manageManagersModalLabel">Manage Managers - <span id="modalProjectName"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                {% if session.get('user_role') == 'admin' %}
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <h6 class="mb-3">Add Manager</h6>
+                        <form action="{{ url_for('assign_project_manager_route') }}" method="post" class="manager-form">
+                            <input type="hidden" name="project_id" id="modalProjectId">
+                            <select name="user_id" class="form-select select2-managers" aria-label="Add manager">
+                                <option value="">Search Managers...</option>
+                                {% for user in available_managers %}
+                                <option value="{{ user.id }}">{{ user.email }}</option>
+                                {% endfor %}
+                            </select>
+                            <div class="d-flex justify-content-end">
+                                <button type="submit" class="btn btn-primary mt-2">Add</button>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="mb-3">Current Managers</h6>
+                        <ul class="list-group" id="managersList">
+                            <!-- Managers will be dynamically loaded here -->
+                        </ul>
+                    </div>
+                </div>
+                {% else %}
+                <ul class="list-group" id="managersList">
+                    <!-- Managers will be dynamically loaded here -->
+                </ul>
+                {% endif %}
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Manage Project Members Modal -->
+<div class="modal fade" id="manageMembersModal" tabindex="-1" aria-labelledby="manageMembersModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="manageMembersModalLabel">Manage Members - <span id="modalProjectNameMembers"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <h6 class="mb-3">Add Member</h6>
+                        <form action="{{ url_for('update_project_members_route') }}" method="post" class="member-form">
+                            <input type="hidden" name="project_id" id="modalProjectIdMembers">
+                            <select name="add_member" class="form-select select2-members" aria-label="Add member">
+                                <option value="">Search Users...</option>
+                                {% for user in all_users %}
+                                <option value="{{ user.id }}">{{ user.email }}</option>
+                                {% endfor %}
+                            </select>
+                            <div class="d-flex justify-content-end">
+                                <button type="submit" class="btn btn-primary mt-2">Add</button>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="mb-3">Current Members</h6>
+                        <ul class="list-group" id="membersList">
+                            <!-- Members will be dynamically loaded here -->
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Manage Support Developers Modal -->
+<div class="modal fade" id="manageSupportDevsModal" tabindex="-1" aria-labelledby="manageSupportDevsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="manageSupportDevsModalLabel">Support Developers - <span id="modalProjectNameSupportDevs"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="modalProjectIdSupportDevs">
+                <p class="text-muted small">Round robin assigns new tickets in the order shown below. Drag is not supported in Phase 1 -- add developers in the order you want them assigned, remove and re-add to reorder.</p>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <h6 class="mb-3">Add Developer</h6>
+                        <select id="supportDevAddSelect" class="form-select select2-support-devs" aria-label="Add support developer">
+                            <option value="">Search Users...</option>
+                            {% for user in all_users %}
+                            <option value="{{ user.id }}">{{ user.email }}</option>
+                            {% endfor %}
+                        </select>
+                        <div class="d-flex justify-content-end">
+                            <button type="button" id="supportDevAddBtn" class="btn btn-primary mt-2">Add</button>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="mb-3">Rotation Order</h6>
+                        <ol class="list-group list-group-numbered" id="supportDevsList">
+                            <!-- Support developers will be dynamically loaded here -->
+                        </ol>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Lazily fetched Freshdesk groups — cached in JS so we only hit the API once
+// per page load (the server-side cache handles cross-page deduplication).
+let _fdGroupsCache = null;
+let _fdGroupsLoading = false;
+let _fdGroupsCallbacks = [];
+
+function loadFreshdeskGroups(callback) {
+    if (_fdGroupsCache) { callback(_fdGroupsCache); return; }
+    _fdGroupsCallbacks.push(callback);
+    if (_fdGroupsLoading) return;
+    _fdGroupsLoading = true;
+    fetch('/api/freshdesk-groups')
+        .then(r => r.json())
+        .then(groups => {
+            _fdGroupsCache = groups;
+            _fdGroupsLoading = false;
+            _fdGroupsCallbacks.forEach(cb => cb(groups));
+            _fdGroupsCallbacks = [];
+        })
+        .catch(() => {
+            _fdGroupsLoading = false;
+            _fdGroupsCallbacks.forEach(cb => cb([]));
+            _fdGroupsCallbacks = [];
+        });
+}
+
+function makeFdGroupDropdown(triggerId, optionsId, searchId, listId, hiddenId, labelId) {
+    const trigger = document.getElementById(triggerId);
+    const options = document.getElementById(optionsId);
+    const search = document.getElementById(searchId);
+    const chevron = trigger.querySelector('i');
+
+    trigger.addEventListener('click', function(e) {
+        e.stopPropagation();
+        const isOpen = options.style.display !== 'none';
+        document.querySelectorAll('.fd-group-panel').forEach(p => { p.style.display = 'none'; });
+        document.querySelectorAll('.fd-group-trigger i').forEach(i => { i.className = 'fas fa-chevron-down'; });
+        if (!isOpen) {
+            options.style.display = 'block';
+            chevron.className = 'fas fa-chevron-up';
+            setTimeout(() => search && search.focus(), 80);
+        }
+    });
+
+    options.classList.add('fd-group-panel');
+
+    search.addEventListener('input', function() {
+        const term = this.value.toLowerCase();
+        document.getElementById(listId).querySelectorAll('.fd-group-option').forEach(opt => {
+            opt.classList.toggle('d-none', term !== '' && !opt.textContent.toLowerCase().includes(term));
+        });
+    });
+
+    search.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            options.style.display = 'none';
+            chevron.className = 'fas fa-chevron-down';
+        }
+    });
+
+    options.addEventListener('click', e => e.stopPropagation());
+}
+
+function populateFdGroupDropdown(listId, hiddenId, labelId, optionsId, triggerId, groups, selectedValue) {
+    const list = document.getElementById(listId);
+    const allItems = [{ id: '', name: '— Not mapped —' }].concat(groups);
+
+    list.innerHTML = allItems.map(g =>
+        `<div class="dropdown-item fd-group-option py-2 px-3${String(g.id) === String(selectedValue) ? ' active' : ''}" data-value="${g.id}" style="cursor:pointer;">${g.name}</div>`
+    ).join('');
+
+    // Set label to the currently selected value
+    const matched = allItems.find(g => String(g.id) === String(selectedValue));
+    const labelEl = document.getElementById(labelId);
+    if (matched && matched.id !== '') {
+        labelEl.textContent = matched.name;
+        labelEl.classList.remove('text-muted');
+    } else {
+        labelEl.textContent = '— Not mapped —';
+        labelEl.classList.add('text-muted');
+    }
+
+    list.querySelectorAll('.fd-group-option').forEach(opt => {
+        opt.addEventListener('click', function() {
+            const val = this.dataset.value;
+            const lbl = this.textContent.trim();
+            document.getElementById(hiddenId).value = val;
+            const labelEl = document.getElementById(labelId);
+            labelEl.textContent = lbl;
+            if (val) {
+                labelEl.classList.remove('text-muted');
+            } else {
+                labelEl.classList.add('text-muted');
+            }
+            document.getElementById(optionsId).style.display = 'none';
+            document.getElementById(triggerId).querySelector('i').className = 'fas fa-chevron-down';
+            // reset search
+            const search = document.getElementById(optionsId).querySelector('input');
+            if (search) { search.value = ''; list.querySelectorAll('.fd-group-option').forEach(o => o.classList.remove('d-none')); }
+        });
+    });
+}
+
+function populateFdGroupSelect(hiddenId, labelId, listId, optionsId, triggerId, selectedValue) {
+    loadFreshdeskGroups(function(groups) {
+        populateFdGroupDropdown(listId, hiddenId, labelId, optionsId, triggerId, groups, selectedValue);
+    });
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Edit project: prefill modal from the clicked row's data attributes.
+    document.addEventListener('click', function(e) {
+        const btn = e.target.closest('.edit-project-btn');
+        if (!btn) return;
+        document.getElementById('editProjectId').value = btn.dataset.projectId;
+        document.getElementById('editProjectName').value = btn.dataset.projectName || '';
+        document.getElementById('editProjectDescription').value = btn.dataset.projectDescription || '';
+        document.getElementById('editProjectRate').value = btn.dataset.projectRate || '';
+        populateFdGroupSelect('editProjectFdGroup', 'editFdGroupLabel', 'editFdGroupList', 'editFdGroupOptions', 'editFdGroupTrigger', btn.dataset.projectFdGroup || '');
+        // Reset label for the selected value immediately (before groups load)
+        const preLabel = document.getElementById('editFdGroupLabel');
+        preLabel.textContent = '— Not mapped —';
+        preLabel.classList.add('text-muted');
+        new bootstrap.Modal(document.getElementById('editProjectModal')).show();
+    });
+
+    // Populate Freshdesk group dropdown when Create modal opens.
+    const createModal = document.getElementById('createProjectModal');
+    if (createModal) {
+        createModal.addEventListener('show.bs.modal', function() {
+            populateFdGroupSelect('createProjectFdGroup', 'createFdGroupLabel', 'createFdGroupList', 'createFdGroupOptions', 'createFdGroupTrigger', '');
+            const lbl = document.getElementById('createFdGroupLabel');
+            lbl.textContent = '— Not mapped —';
+            lbl.classList.add('text-muted');
+        });
+    }
+
+    // Initialize create project modal functionality
+    initializeCreateProjectModal();
+    
+    // Initialize manager button event handlers
+    initializeManagerEventHandlers();
+    
+    // Initialize manager form handlers
+    initializeManagerFormHandlers();
+    
+    // Initialize member button event handlers
+    initializeMemberEventHandlers();
+    
+    // Initialize member form handlers
+    initializeMemberFormHandlers();
+
+    // Initialize Freshdesk group searchable dropdowns
+    makeFdGroupDropdown('createFdGroupTrigger', 'createFdGroupOptions', 'createFdGroupSearch', 'createFdGroupList', 'createProjectFdGroup', 'createFdGroupLabel');
+    makeFdGroupDropdown('editFdGroupTrigger', 'editFdGroupOptions', 'editFdGroupSearch', 'editFdGroupList', 'editProjectFdGroup', 'editFdGroupLabel');
+
+    document.addEventListener('click', function() {
+        document.querySelectorAll('.fd-group-panel').forEach(p => { p.style.display = 'none'; });
+        document.querySelectorAll('.fd-group-trigger i').forEach(i => { i.className = 'fas fa-chevron-down'; });
+    });
+});
+
+function initializeCreateProjectModal() {
+    const managersDropdown = document.getElementById('managersDropdown');
+    const managersOptions = document.getElementById('managersOptions');
+    const managerSearch = document.getElementById('managerSearch');
+    const managerOptionsList = document.getElementById('managerOptionsList');
+    
+    if (!managersDropdown || !managersOptions || !managerSearch || !managerOptionsList) {
+        return;
+    }
+    
+    const chevronIcon = managersDropdown.querySelector('i');
+
+    // Toggle dropdown
+    managersDropdown.addEventListener('click', function(e) {
+        e.stopPropagation();
+        const isHidden = managersOptions.style.display === 'none' || !managersOptions.style.display;
+        
+        if (isHidden) {
+            managersOptions.style.display = 'block';
+            chevronIcon.classList.remove('fa-chevron-down');
+            chevronIcon.classList.add('fa-chevron-up');
+            setTimeout(() => managerSearch.focus(), 100);
+        } else {
+            managersOptions.style.display = 'none';
+            chevronIcon.classList.remove('fa-chevron-up');
+            chevronIcon.classList.add('fa-chevron-down');
+        }
+    });
+
+    // Search functionality
+    managerSearch.addEventListener('input', function() {
+        const searchTerm = this.value.toLowerCase().trim();
+        const managerOptions = managerOptionsList.querySelectorAll('.manager-option');
+        let visibleCount = 0;
+        
+        managerOptions.forEach(option => {
+            const emailText = option.querySelector('.manager-email').textContent.toLowerCase();
+            
+            if (emailText.includes(searchTerm)) {
+                option.classList.remove('d-none');
+                visibleCount++;
+            } else {
+                option.classList.add('d-none');
+            }
+        });
+        
+        const existingNoResults = managerOptionsList.querySelector('.no-results');
+        
+        if (visibleCount === 0 && searchTerm) {
+            if (!existingNoResults) {
+                const noResults = document.createElement('div');
+                noResults.className = 'dropdown-item text-muted text-center py-3 no-results';
+                noResults.textContent = 'No managers found';
+                managerOptionsList.appendChild(noResults);
+            }
+        } else if (existingNoResults) {
+            existingNoResults.remove();
+        }
+    });
+
+    // Keyboard navigation
+    managerSearch.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            managersOptions.style.display = 'none';
+            chevronIcon.classList.remove('fa-chevron-up');
+            chevronIcon.classList.add('fa-chevron-down');
+        }
+    });
+
+    // Close dropdown when clicking outside
+    document.addEventListener('click', function() {
+        managersOptions.style.display = 'none';
+        chevronIcon.classList.remove('fa-chevron-up');
+        chevronIcon.classList.add('fa-chevron-down');
+    });
+
+    // Prevent dropdown from closing when clicking inside
+    managersOptions.addEventListener('click', function(e) {
+        e.stopPropagation();
+    });
+
+    // Reset modal when closed
+    const modal = document.getElementById('createProjectModal');
+    if (modal) {
+        modal.addEventListener('hidden.bs.modal', function() {
+            const checkboxes = managerOptionsList.querySelectorAll('input[type="checkbox"]');
+            checkboxes.forEach(checkbox => {
+                checkbox.checked = false;
+            });
+            managerSearch.value = '';
+            
+            const managerOptions = managerOptionsList.querySelectorAll('.manager-option');
+            managerOptions.forEach(option => {
+                option.classList.remove('d-none');
+            });
+            
+            const noResultsMsg = managerOptionsList.querySelector('.no-results');
+            if (noResultsMsg) {
+                noResultsMsg.remove();
+            }
+            
+            updateManagersDisplay();
+        });
+    }
+}
+
+function initializeManagerEventHandlers() {
+    // Handle manager button clicks with event delegation
+    document.addEventListener('click', function(e) {
+        if (e.target.closest('.managers-btn')) {
+            const button = e.target.closest('.managers-btn');
+            const projectId = button.dataset.projectId;
+            if (projectId && !button.disabled) {
+                openManagersModal(projectId);
+            }
+        }
+    });
+}
+
+function initializeManagerFormHandlers() {
+    // Handle manager form submission
+    document.querySelectorAll('.manager-form').forEach(form => {
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            fetch('/projects/assign-manager', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                if (response.ok) {
+                    // Refresh manager list in modal
+                    const projectId = document.getElementById('modalProjectId').value;
+                    refreshManagersList(projectId);
+                    
+                    // Reset the select
+                    const select = this.querySelector('.select2-managers');
+                    if (select) {
+                        $(select).val(null).trigger('change');
+                    }
+                    
+                } else {
+                    alert('Failed to assign manager');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('An error occurred while assigning manager');
+            });
+        });
+    });
+}
+
+function openManagersModal(projectId) {
+    const modalElement = document.getElementById('manageManagersModal');
+    const modal = new bootstrap.Modal(modalElement);
+
+    fetch(`/projects/${projectId}/managers`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                document.getElementById('modalProjectName').textContent = data.project.name;
+                document.getElementById('modalProjectId').value = data.project.id;
+
+                const managersList = document.getElementById('managersList');
+                managersList.innerHTML = ''; 
+
+                data.project.managers.forEach(manager => {
+                    const li = document.createElement('li');
+                    li.className = 'list-group-item d-flex justify-content-between align-items-center';
+                    li.innerHTML = `
+                        ${manager.email}
+                        <button type="button" onclick="removeManager('${projectId}', '${manager.id}')"
+                                class="btn btn-sm btn-danger">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    `;
+                    managersList.appendChild(li);
+                });
+
+                modal.show();
+                
+                // Initialize Select2 for the dropdown
+                setTimeout(() => {
+                    initializeSelect2Managers();
+                }, 150);
+                
+            } else {
+                console.error('Failed to fetch project data:', data.error);
+                alert('Failed to load project manager data.');
+            }
+        })
+        .catch(error => {
+            console.error('Error fetching project data:', error);
+            alert('An error occurred while loading project manager data.');
+        });
+        
+    modalElement.addEventListener('hidden.bs.modal', function () {
+        const select2Element = $('.select2-managers');
+        if (select2Element.length && select2Element.hasClass("select2-hidden-accessible")) {
+            select2Element.select2('destroy');
+        }
+    }, { once: true });
+}
+
+function initializeSelect2Managers() {
+    const select2Element = $('.select2-managers');
+    
+    if (select2Element.length && !select2Element.hasClass("select2-hidden-accessible")) {
+        select2Element.select2({
+            placeholder: 'Search managers...',
+            allowClear: true,
+            width: '100%',
+            dropdownParent: $('#manageManagersModal')
+        });
+    }
+}
+
+function removeManager(projectId, managerId) {
+    const formData = new FormData();
+    formData.append('project_id', projectId);
+    formData.append('user_id', managerId);
+    
+    fetch('/projects/remove-manager', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => {
+        if (response.ok) {
+            // Refresh manager list in modal
+            refreshManagersList(projectId);
+            
+        } else {
+            alert('Failed to remove manager');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('An error occurred while removing manager');
+    });
+}
+
+function refreshManagersList(projectId) {
+    fetch(`/projects/${projectId}/managers`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const managersList = document.getElementById('managersList');
+                managersList.innerHTML = '';
+
+                data.project.managers.forEach(manager => {
+                    const li = document.createElement('li');
+                    li.className = 'list-group-item d-flex justify-content-between align-items-center';
+                    li.innerHTML = `
+                        ${manager.email}
+                        <button type="button" onclick="removeManager('${projectId}', '${manager.id}')"
+                                class="btn btn-sm btn-danger">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    `;
+                    managersList.appendChild(li);
+                });
+
+                // Update manager count badge in the table row without reloading
+                const countSpan = document.querySelector(`.managers-btn[data-project-id="${projectId}"] span`);
+                if (countSpan) countSpan.textContent = data.project.managers.length;
+            }
+        })
+        .catch(error => {
+            console.error('Error refreshing managers list:', error);
+        });
+}
+
+function updateManagersDisplay() {
+    const checkboxes = document.querySelectorAll('#managerOptionsList input[type="checkbox"]:checked');
+    const display = document.getElementById('managersDisplay');
+    const hiddenSelect = document.getElementById('managersSelect');
+    
+    if (!display || !hiddenSelect) return;
+    
+    // Clear previous selections
+    hiddenSelect.innerHTML = '';
+    
+    if (checkboxes.length === 0) {
+        display.textContent = 'Select managers...';
+        display.className = 'text-muted';
+    } else {
+        const selectedEmails = Array.from(checkboxes).map(cb => {
+            const option = document.createElement('option');
+            option.value = cb.value;
+            option.selected = true;
+            hiddenSelect.appendChild(option);
+            
+            return cb.parentElement.querySelector('.manager-email').textContent.trim();
+        });
+        
+        if (selectedEmails.length <= 2) {
+            display.textContent = selectedEmails.join(', ');
+        } else {
+            display.textContent = `${selectedEmails[0]} and ${selectedEmails.length - 1} more`;
+        }
+        display.className = '';
+    }
+}
+
+function initializeMemberEventHandlers() {
+    // Handle member button clicks with event delegation
+    document.addEventListener('click', function(e) {
+        if (e.target.closest('.members-btn')) {
+            const button = e.target.closest('.members-btn');
+            const projectId = button.dataset.projectId;
+            const userRole = button.dataset.userRole;
+
+            if (projectId && !button.disabled) {
+                if (userRole === 'admin' || userRole === 'manager') {
+                    openMembersModal(projectId);
+                } else {
+                    alert('Permission denied. Only admins and project managers can manage members.');
+                }
+            }
+        }
+    });
+}
+
+function initializeMemberFormHandlers() {
+    // Handle member form submission
+    document.querySelectorAll('.member-form').forEach(form => {
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            fetch('/projects/update-members', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Refresh member list in modal
+                    const projectId = document.getElementById('modalProjectIdMembers').value;
+                    refreshMembersList(projectId);
+                    
+                    // Reset the select
+                    const select = this.querySelector('.select2-members');
+                    if (select) {
+                        $(select).val(null).trigger('change');
+                    }
+                    
+                } else {
+                    alert('Error: ' + (data.error || 'Failed to add member'));
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('An error occurred while adding member');
+            });
+        });
+    });
+}
+
+function openMembersModal(projectId) {
+    const button = document.querySelector(`[data-project-id="${projectId}"].members-btn`);
+    const userRole = button.dataset.userRole;
+    
+    // Check if user has permission to manage members
+    if (userRole !== 'admin' && userRole !== 'manager') {
+        alert('Permission denied. Only admins and project managers can manage members.');
+        return;
+    }
+    
+    const modalElement = document.getElementById('manageMembersModal');
+    const modal = new bootstrap.Modal(modalElement);
+
+    fetch(`/projects/${projectId}/members`)
+        .then(response => {
+            if (response.status === 403) {
+                alert('Permission denied. Only admins and project managers can manage members.');
+                return;
+            }
+            return response.json();
+        })
+        .then(data => {
+            if (data && data.success) {
+                document.getElementById('modalProjectNameMembers').textContent = data.project.name;
+                document.getElementById('modalProjectIdMembers').value = data.project.id;
+
+                const membersList = document.getElementById('membersList');
+                membersList.innerHTML = ''; 
+
+                data.project.members.forEach(member => {
+                    const li = document.createElement('li');
+                    li.className = 'list-group-item d-flex justify-content-between align-items-center';
+                    li.innerHTML = `
+                        ${member.email}
+                        <button type="button" onclick="removeMember('${projectId}', '${member.id}')"
+                                class="btn btn-sm btn-danger">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    `;
+                    membersList.appendChild(li);
+                });
+
+                modal.show();
+                
+                // Initialize Select2 for the dropdown
+                setTimeout(() => {
+                    initializeSelect2Members();
+                }, 150);
+                
+            } else {
+                console.error('Failed to fetch project data:', data.error);
+                alert('Failed to load project member data.');
+            }
+        })
+        .catch(error => {
+            console.error('Error fetching project data:', error);
+            alert('An error occurred while loading project member data.');
+        });
+        
+    modalElement.addEventListener('hidden.bs.modal', function () {
+        const select2Element = $('.select2-members');
+        if (select2Element.length && select2Element.hasClass("select2-hidden-accessible")) {
+            select2Element.select2('destroy');
+        }
+    }, { once: true });
+}
+
+function initializeSelect2Members() {
+    const select2Element = $('.select2-members');
+    
+    if (select2Element.length && !select2Element.hasClass("select2-hidden-accessible")) {
+        select2Element.select2({
+            placeholder: 'Search users...',
+            allowClear: true,
+            width: '100%',
+            dropdownParent: $('#manageMembersModal')
+        });
+    }
+}
+
+function removeMember(projectId, memberId) {
+    const formData = new FormData();
+    formData.append('project_id', projectId);
+    formData.append('remove_member', memberId);
+    
+    fetch('/projects/update-members', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Refresh member list in modal
+            refreshMembersList(projectId);
+            
+        } else {
+            alert('Error: ' + (data.error || 'Failed to remove member'));
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('An error occurred while removing member');
+    });
+}
+
+function refreshMembersList(projectId) {
+    fetch(`/projects/${projectId}/members`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const membersList = document.getElementById('membersList');
+                membersList.innerHTML = '';
+
+                data.project.members.forEach(member => {
+                    const li = document.createElement('li');
+                    li.className = 'list-group-item d-flex justify-content-between align-items-center';
+                    li.innerHTML = `
+                        ${member.email}
+                        <button type="button" onclick="removeMember('${projectId}', '${member.id}')"
+                                class="btn btn-sm btn-danger">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    `;
+                    membersList.appendChild(li);
+                });
+
+                // Update member count badge in the table row without reloading
+                const countSpan = document.querySelector(`.members-btn[data-project-id="${projectId}"] span`);
+                if (countSpan) countSpan.textContent = data.project.members.length;
+            }
+        })
+        .catch(error => {
+            console.error('Error refreshing members list:', error);
+        });
+}
+
+// ---- Support Developers (round robin order) ----
+
+document.addEventListener('click', function (e) {
+    if (e.target.closest('.support-devs-btn')) {
+        const button = e.target.closest('.support-devs-btn');
+        if (!button.disabled) {
+            openSupportDevsModal(button.dataset.projectId, button.dataset.projectName);
+        }
+    }
+});
+
+function openSupportDevsModal(projectId, projectName) {
+    document.getElementById('modalProjectNameSupportDevs').textContent = projectName;
+    document.getElementById('modalProjectIdSupportDevs').value = projectId;
+
+    const modalElement = document.getElementById('manageSupportDevsModal');
+    const modal = new bootstrap.Modal(modalElement);
+
+    // Populate the dropdown with project members only, not all users.
+    fetch(`/projects/${projectId}/members`)
+        .then(r => r.json())
+        .then(data => {
+            const members = (data.project && data.project.members) ? data.project.members : [];
+            const select = document.getElementById('supportDevAddSelect');
+            select.innerHTML = '<option value="">Search Users...</option>';
+            members.forEach(m => {
+                const opt = document.createElement('option');
+                opt.value = m.id;
+                opt.textContent = m.email;
+                select.appendChild(opt);
+            });
+        })
+        .catch(() => {});
+
+    refreshSupportDevsList(projectId, () => {
+        modal.show();
+        setTimeout(initializeSelect2SupportDevs, 150);
+    });
+
+    modalElement.addEventListener('hidden.bs.modal', function () {
+        const select2Element = $('.select2-support-devs');
+        if (select2Element.length && select2Element.hasClass("select2-hidden-accessible")) {
+            select2Element.select2('destroy');
+        }
+    }, { once: true });
+}
+
+function initializeSelect2SupportDevs() {
+    const select2Element = $('.select2-support-devs');
+    if (select2Element.length && !select2Element.hasClass("select2-hidden-accessible")) {
+        select2Element.select2({
+            placeholder: 'Search users...',
+            allowClear: true,
+            width: '100%',
+            dropdownParent: $('#manageSupportDevsModal')
+        });
+    }
+}
+
+function refreshSupportDevsList(projectId, onDone) {
+    fetch(`/projects/${projectId}/support-developers`)
+        .then(response => response.json())
+        .then(developers => {
+            const list = document.getElementById('supportDevsList');
+            list.innerHTML = '';
+            developers.forEach(dev => {
+                const li = document.createElement('li');
+                li.className = 'list-group-item d-flex justify-content-between align-items-center';
+                li.innerHTML = `
+                    ${DOMPurify.sanitize(dev.user_name || dev.email)}
+                    <button type="button" onclick="removeSupportDev('${projectId}', ${dev.id})"
+                            class="btn btn-sm btn-danger">
+                        <i class="fas fa-times"></i>
+                    </button>
+                `;
+                list.appendChild(li);
+            });
+
+            const countSpan = document.querySelector(`.support-devs-btn[data-project-id="${projectId}"] span`);
+            if (countSpan) countSpan.textContent = developers.length;
+
+            if (onDone) onDone(developers);
+        })
+        .catch(error => console.error('Error fetching support developers:', error));
+}
+
+function saveSupportDevs(projectId, userIds) {
+    return fetch(`/projects/${projectId}/support-developers`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_ids: userIds })
+    }).then(response => response.json());
+}
+
+document.getElementById('supportDevAddBtn').addEventListener('click', function () {
+    const projectId = document.getElementById('modalProjectIdSupportDevs').value;
+    const select = document.getElementById('supportDevAddSelect');
+    const userId = select.value;
+    if (!userId) return;
+
+    fetch(`/projects/${projectId}/support-developers`)
+        .then(response => response.json())
+        .then(current => {
+            const userIds = current.map(d => parseInt(d.id, 10));
+            if (userIds.includes(parseInt(userId, 10))) return;
+            userIds.push(parseInt(userId, 10));
+            return saveSupportDevs(projectId, userIds);
+        })
+        .then(() => {
+            refreshSupportDevsList(projectId);
+            $(select).val(null).trigger('change');
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('An error occurred while adding support developer');
+        });
+});
+
+function removeSupportDev(projectId, userId) {
+    fetch(`/projects/${projectId}/support-developers`)
+        .then(response => response.json())
+        .then(current => {
+            const userIds = current.map(d => d.id).filter(id => id !== userId);
+            return saveSupportDevs(projectId, userIds);
+        })
+        .then(() => refreshSupportDevsList(projectId))
+        .catch(error => {
+            console.error('Error:', error);
+            alert('An error occurred while removing support developer');
+        });
+}
+</script>
+{% endblock %}

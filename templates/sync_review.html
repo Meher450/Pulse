@@ -1,0 +1,123 @@
+{% extends "layout.html" %}
+{% block content %}
+<style>
+#reporteeDropdown:hover,
+#reporteeDropdown:focus,
+#reporteeDropdown:active,
+#reporteeDropdown.show {
+    background-color: transparent !important;
+    border-color: #ced4da !important;
+    color: #212529 !important;
+    box-shadow: none !important;
+}
+</style>
+<div class="main-content p-4">
+    <div class="sync-review-header">
+        <h1>Sync Review</h1>
+        <div class="reportee-selection mb-3">
+            <div class="dropdown" style="width: 280px;">
+                <button class="btn btn-outline-secondary d-flex justify-content-between align-items-center" type="button" id="reporteeDropdown" data-bs-toggle="dropdown" aria-expanded="false" style="width: 100%;">
+                    <span class="text-muted">Select Reportee</span>
+                    <i class="fas fa-chevron-down"></i>
+                </button>
+                <div class="dropdown-menu p-0" aria-labelledby="reporteeDropdown" style="width: 100%; max-height: 320px;">
+                    <div class="sticky-top bg-white border-bottom">
+                        <div class="p-3">
+                            <input type="text" id="reporteeSearch" class="form-control form-control-sm" placeholder="Search reportees..." autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="dropdown-items-container" style="max-height: 250px; overflow-y: auto;">
+                        {% for reportee in reportees %}
+                            <a class="dropdown-item reportee-option py-2 px-3" href="#" data-value="{{ reportee.id }}" data-name="{{ reportee.user_name or reportee.email }}">
+                                <i class="fas fa-user me-2 text-muted"></i>
+                                {{ reportee.user_name or reportee.email }}
+                            </a>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            <input type="hidden" id="reporteeSelect" value="">
+        </div>
+        <div class="month-navigation">
+            <button onclick="changeMonth(-1)" class="btn btn-link">
+                <i class="fas fa-chevron-left"></i>
+            </button>
+            <span id="currentMonth">{{ current_month }}</span>
+            <button onclick="changeMonth(1)" class="btn btn-link">
+                <i class="fas fa-chevron-right"></i>
+            </button>
+            <div id="loadingSpinner" class="spinner-border spinner-border-sm text-primary ms-2" role="status" style="display: none;">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        </div>
+    </div>
+    
+    <div class="sync-review-content">
+        <div class="calendar-grid">
+            <div class="weekday-header">Mon</div>
+            <div class="weekday-header">Tue</div>
+            <div class="weekday-header">Wed</div>
+            <div class="weekday-header">Thu</div>
+            <div class="weekday-header">Fri</div>
+            <div class="weekday-header">Sat</div>
+            <div class="weekday-header">Sun</div>
+            {% for week in calendar_data %}
+                {% for day in week %}
+                    <div class="calendar-day {% if day.is_weekend %}weekend{% endif %} {% if not day.is_current_month %}other-month{% endif %}" 
+                         data-date="{{ day.full_date }}" onclick="showDayDetails('{{ day.full_date }}')">
+                        <div class="date">{{ day.date }}</div>
+                        {% if day.hours > 0 %}
+                            <div class="hours {% if day.hours >= 9 %}text-warning{% elif day.hours >= 7 %}text-success{% elif day.hours >= 5 %}text-info{% else %}text-danger{% endif %}">
+                                {{ day.hours }}
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Day Details Modal -->
+<div class="modal fade" id="dayDetailsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Time Entries for <span id="selectedDate"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="dayEntriesList"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Status Change Confirmation Modal -->
+<div class="modal fade" id="statusChangeModal" tabindex="-1" aria-labelledby="statusChangeModalLabel" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="statusChangeModalLabel">Change Time Entry Status</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to change the status of this time entry from <strong>Submitted</strong> to <strong>Draft</strong>?</p>
+                <div class="alert alert-info">
+                    <strong>Task:</strong> <span id="confirmTaskName"></span><br>
+                    <strong>Project:</strong> <span id="confirmProjectName"></span><br>
+                    <strong>Hours:</strong> <span id="confirmHours"></span>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-warning" id="confirmStatusChange">Confirm Status Change</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/sync_review.js') }}"></script>
+{% endblock %}

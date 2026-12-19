@@ -1,0 +1,37 @@
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: timesheet-db
+    environment:
+      POSTGRES_DB: timesheet
+      POSTGRES_USER: timesheet
+      POSTGRES_PASSWORD: timesheet
+    ports:
+      - "5433:5432"   # 5433 so it doesn't clash with your production 5432
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U timesheet"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  timesheet:
+    build: .
+    container_name: timesheet
+    restart: unless-stopped
+    ports:
+      - "5050:8000"   # exposed on 5050 to match your browser URL
+    env_file:
+      - .env
+    # environment:
+      # DATABASE_URL: postgresql://timesheet:timesheet@db:5432/timesheet
+      # RUN_MIGRATIONS: "fal"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - .:/app
+
+volumes:
+  pgdata:

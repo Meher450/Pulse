@@ -1,0 +1,88 @@
+{% if entries %}
+    {% set draft_entries = entries | selectattr('status', 'equalto', 'draft') | list %}
+    {% set submitted_entries = entries | selectattr('status', 'equalto', 'submitted') | list %}
+
+    {# DRAFT SECTION #}
+    {% if draft_entries|length %}
+    <div class="time-entry-section mb-3">
+        <div class="fw-bold text-uppercase small text-muted py-2">Draft</div>
+        <div class="list-group">
+            {% for entry in draft_entries %}
+            <div class="list-group-item te-entry border-0 border-bottom d-flex justify-content-between align-items-start py-3">
+                <div class="me-3 te-entry__main">
+                    <div class="task-info">
+                        <h3 class="fw-semibold mt-1 mb-0">{{ entry.task.name }}</h3>
+                        {% if entry.task.project %}
+                            <small class="text-muted">{{ entry.task.project.name }}</small>
+                        {% endif %}
+                    </div>
+                    {% if entry.comments %}
+                    <div class = "comments">
+                        {{ entry.comments }}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="text-end te-entry__side">
+                    <div class="hours">{{ '%.1f'|format(entry.hours) }} h</div>
+                    <div class="btn-group mt-2 gap-3 te-entry__actions">
+                        <button class="btn btn-sm btn-success edit-entry-btn " aria-label="Edit time entry"
+                                data-entry-id="{{ entry.id }}"
+                                data-task-id="{{ entry.task.id }}"
+                                data-task-name="{{ entry.task.name }}"
+                                data-project-name="{{ entry.task.project.name if entry.task.project else '' }}"
+                                data-hours="{{ entry.hours }}"
+                                data-comments="{{ entry.comments or '' }}"
+                                data-task-type="{{ entry.task.task_type }}">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn btn-sm btn-primary" onclick="submitEntry({{ entry.id }})" aria-label="Submit time entry">
+                            <i class="fas fa-check"></i>
+                        </button>
+                        <button class="btn btn-sm btn-danger" onclick="deleteEntry({{ entry.id }})" aria-label="Delete time entry">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    {# SUBMITTED SECTION #}
+    {% if submitted_entries|length %}
+    <div class="time-entry-section">
+        <div class="fw-bold text-uppercase small text-muted py-2">Submitted</div>
+        <div class="list-group">
+            {% for entry in submitted_entries %}
+            <div class="list-group-item border-0 border-bottom d-flex justify-content-between align-items-start py-3">
+                <div class="me-3">
+                    <div class="task-info">
+                        <h3 class="fw-semibold mt-1 mb-0">{{ entry.task.name }}</h3>
+                        {% if entry.task.project %}
+                            <small class="text-muted">{{ entry.task.project.name }}</small>
+                        {% endif %}
+                    </div>
+                    {% if entry.comments %}
+                        <div class = "comments">
+                            {{ entry.comments }}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="text-end">
+                    <div class="hours">{{ '%.1f'|format(entry.hours) }} h</div>
+                    <span class="badge bg-primary mt-2">Submitted</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+{% else %}
+    <div class="empty-state text-center py-5">
+        <i class="fas fa-clock fa-2x mb-2 text-muted"></i>
+        <p class="text-muted mb-0">No time entries for this date</p>
+    </div>
+{% endif %}

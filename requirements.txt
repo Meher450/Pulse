@@ -1,0 +1,15 @@
+Flask-SQLAlchemy
+SQLAlchemy
+flask-login
+flask-static-compress
+flask==3.0.1
+gunicorn
+pandas
+psycopg2-binary==2.9.9
+sqlalchemy-utils
+werkzeug==3.0.1
+python-dotenv
+openpyxl
+apscheduler
+bleach
+requests==2.31.0

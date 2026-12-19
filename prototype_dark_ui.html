@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pulse — Dark UI Prototype</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+<style>
+  :root{
+    --c-bg:        #0b0b0e;
+    --c-surface:   #131318;
+    --c-surface-2: #1a1a21;
+    --c-surface-3: #21212a;
+    --c-border:    #2a2a34;
+    --c-border-strong:#35353f;
+    --c-text:      #f2f2f5;
+    --c-text-dim:  #a8a8b3;
+    --c-text-faint:#65656f;
+
+    --accent:      #8b6bff;
+    --accent-dim:  rgba(139,107,255,0.14);
+    --accent-text: #c3b3ff;
+
+    --s-success:   #2fd48a;
+    --s-warning:   #f0b429;
+    --s-error:     #ff6b6b;
+    --s-info:      #5ab5ff;
+    --s-success-bg:rgba(47,212,138,0.12);
+    --s-warning-bg:rgba(240,180,41,0.12);
+    --s-error-bg:  rgba(255,107,107,0.12);
+    --s-info-bg:   rgba(90,181,255,0.12);
+
+    --sp-1:8px; --sp-2:16px; --sp-3:24px; --sp-4:32px; --sp-5:40px; --sp-6:48px;
+    --radius:10px; --radius-lg:14px;
+    --font:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;
+  }
+
+  body.light{
+    --c-bg:        #f5f5f7;
+    --c-surface:   #ffffff;
+    --c-surface-2: #f0f0f3;
+    --c-surface-3: #e8e8ed;
+    --c-border:    #e2e2e8;
+    --c-border-strong:#d2d2da;
+    --c-text:      #15151a;
+    --c-text-dim:  #55555f;
+    --c-text-faint:#8a8a94;
+
+    --accent:      #7b4dff;
+    --accent-dim:  rgba(123,77,255,0.10);
+    --accent-text: #6a3ff0;
+  }
+  body.light .topbar{background:rgba(245,245,247,0.85);}
+  body.light .brand__mark{box-shadow:0 0 0 1px rgba(0,0,0,0.04), 0 6px 18px -6px var(--accent);}
+  body.light .avatar{background:linear-gradient(135deg,#ececf2,#dadae2);}
+  body.light ::-webkit-scrollbar-thumb{border-color:var(--c-bg);}
+
+  *{box-sizing:border-box;}
+  body{margin:0; background:var(--c-bg); color:var(--c-text); font-family:var(--font); font-size:14px; -webkit-font-smoothing:antialiased; transition:background .2s, color .2s;}
+  a{color:inherit;}
+  button{font-family:var(--font);}
+
+  .shell{display:flex; min-height:100vh;}
+
+  /* ---------------- Sidebar ---------------- */
+  .sidebar{
+    width:240px; flex:0 0 240px; background:var(--c-surface); border-right:1px solid var(--c-border);
+    display:flex; flex-direction:column; padding:var(--sp-3) var(--sp-2);
+    position:sticky; top:0; height:100vh; overflow-y:auto;
+  }
+  .brand{display:flex; align-items:center; gap:10px; padding:0 var(--sp-1) var(--sp-3); margin-bottom:var(--sp-2); border-bottom:1px solid var(--c-border);}
+  .brand__mark{
+    width:32px; height:32px; border-radius:8px; background:linear-gradient(135deg,var(--accent),#5a3dd6);
+    display:flex; align-items:center; justify-content:center; font-weight:800; font-size:14px; color:#fff;
+    box-shadow:0 0 0 1px rgba(255,255,255,0.06), 0 6px 18px -6px var(--accent);
+  }
+  .brand__name{font-weight:700; font-size:15px; letter-spacing:0.2px;}
+  .brand__sub{font-size:11px; color:var(--c-text-faint); margin-top:1px;}
+
+  .nav-group{margin-bottom:var(--sp-3);}
+  .nav-label{font-size:11px; text-transform:uppercase; letter-spacing:0.08em; color:var(--c-text-faint); padding:0 var(--sp-1); margin-bottom:var(--sp-1);}
+  .nav-link{
+    display:flex; align-items:center; gap:10px; padding:9px var(--sp-1); border-radius:8px;
+    color:var(--c-text-dim); text-decoration:none; font-size:13.5px; font-weight:500; cursor:pointer;
+    transition:background .15s, color .15s; border:0; background:transparent; width:100%; text-align:left;
+  }
+  .nav-link i{width:18px; text-align:center; font-size:14px; opacity:.85;}
+  .nav-link:hover{background:var(--c-surface-2); color:var(--c-text);}
+  .nav-link.active{background:var(--accent-dim); color:var(--accent-text);}
+  .nav-link.active i{color:var(--accent-text); opacity:1;}
+  .nav-badge{margin-left:auto; background:var(--c-surface-3); color:var(--c-text-dim); font-size:10.5px; font-weight:700; padding:1px 7px; border-radius:999px;}
+
+  .sidebar-foot{margin-top:auto; padding-top:var(--sp-2); border-top:1px solid var(--c-border);}
+  .user-chip{display:flex; align-items:center; gap:10px; padding:6px; border-radius:8px; cursor:pointer;}
+  .user-chip:hover{background:var(--c-surface-2);}
+  .avatar{
+    width:34px; height:34px; border-radius:50%; background:linear-gradient(135deg,#3a3a46,#232330);
+    display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; color:var(--c-text);
+    border:1px solid var(--c-border-strong); flex:0 0 auto;
+  }
+  .avatar.sm{width:24px; height:24px; font-size:10.5px;}
+  .avatar-stack{display:flex;}
+  .avatar-stack .avatar{margin-left:-8px; border:2px solid var(--c-surface);}
+  .avatar-stack .avatar:first-child{margin-left:0;}
+  .user-chip__name{font-size:13px; font-weight:600;}
+  .user-chip__role{font-size:11px; color:var(--c-text-faint);}
+
+  /* ---------------- Main column ---------------- */
+  .main{flex:1; min-width:0;}
+  .topbar{
+    position:sticky; top:0; z-index:20; display:flex; align-items:center; gap:var(--sp-2);
+    padding:var(--sp-2) var(--sp-4); background:rgba(11,11,14,0.85); backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--c-border);
+  }
+  .search{flex:1; max-width:420px; display:flex; align-items:center; gap:8px; background:var(--c-surface-3); border:1px solid var(--c-border); border-radius:9px; padding:8px 12px; color:var(--c-text-faint);}
+  .search input{background:transparent; border:0; outline:0; color:var(--c-text); font-family:var(--font); font-size:13px; width:100%;}
+  .search kbd{font-size:10.5px; border:1px solid var(--c-border-strong); border-radius:4px; padding:1px 5px; color:var(--c-text-faint);}
+  .topbar-actions{display:flex; align-items:center; gap:var(--sp-2); margin-left:auto; position:relative;}
+  .icon-btn{width:36px; height:36px; border-radius:9px; display:flex; align-items:center; justify-content:center; background:var(--c-surface-2); border:1px solid var(--c-border); color:var(--c-text-dim); cursor:pointer; position:relative;}
+  .icon-btn:hover{color:var(--c-text); border-color:var(--c-border-strong);}
+  .icon-btn .dot{position:absolute; top:7px; right:8px; width:7px; height:7px; border-radius:50%; background:var(--s-error); box-shadow:0 0 0 2px var(--c-bg);}
+  .btn{font-weight:600; font-size:13px; border-radius:9px; cursor:pointer; padding:9px 14px; border:1px solid transparent; display:inline-flex; align-items:center; gap:7px;}
+  .btn-primary{background:var(--accent); color:#fff;}
+  .btn-primary:hover{background:#7a58f5;}
+  .btn-ghost{background:transparent; border-color:var(--c-border); color:var(--c-text-dim);}
+  .btn-ghost:hover{color:var(--c-text); border-color:var(--c-border-strong);}
+  .btn-sm{padding:6px 10px; font-size:12px; border-radius:7px;}
+  .btn-danger-ghost{background:transparent; border-color:var(--s-error-bg); color:var(--s-error);}
+  .btn-danger-ghost:hover{background:var(--s-error-bg);}
+
+  .content{padding:var(--sp-4);}
+  .view{display:none;}
+  .view.active{display:block;}
+
+  .page-head{display:flex; align-items:flex-end; justify-content:space-between; margin-bottom:var(--sp-4); gap:var(--sp-2); flex-wrap:wrap;}
+  .page-greet{font-size:13px; color:var(--c-text-faint); margin:0 0 4px;}
+  .page-title{font-size:24px; font-weight:800; margin:0; letter-spacing:-0.01em;}
+  .seg{display:flex; background:var(--c-surface-2); border:1px solid var(--c-border); border-radius:9px; padding:3px;}
+  .seg button{border:0; background:transparent; color:var(--c-text-faint); font-size:12.5px; font-weight:600; padding:7px 13px; border-radius:7px; cursor:pointer;}
+  .seg button.active{background:var(--c-surface-3); color:var(--c-text); box-shadow:0 1px 0 var(--c-border-strong) inset;}
+
+  .tiles{display:grid; grid-template-columns:repeat(4,1fr); gap:var(--sp-2); margin-bottom:var(--sp-4);}
+  .tile{background:var(--c-surface); border:1px solid var(--c-border); border-radius:var(--radius-lg); padding:var(--sp-2); display:flex; flex-direction:column; gap:var(--sp-1); transition:border-color .15s, transform .15s;}
+  .tile:hover{border-color:var(--c-border-strong); transform:translateY(-1px);}
+  .tile__top{display:flex; align-items:center; justify-content:space-between;}
+  .tile__icon{width:34px; height:34px; border-radius:9px; display:flex; align-items:center; justify-content:center; font-size:14px;}
+  .tile__trend{font-size:11.5px; font-weight:700; display:flex; align-items:center; gap:3px;}
+  .trend-up{color:var(--s-success);} .trend-down{color:var(--s-error);}
+  .tile__value{font-size:26px; font-weight:800; letter-spacing:-0.01em;}
+  .tile__label{font-size:12.5px; color:var(--c-text-dim); font-weight:600;}
+  .tile--violet .tile__icon{background:var(--accent-dim); color:var(--accent-text);}
+  .tile--green .tile__icon{background:var(--s-success-bg); color:var(--s-success);}
+  .tile--amber .tile__icon{background:var(--s-warning-bg); color:var(--s-warning);}
+  .tile--blue  .tile__icon{background:var(--s-info-bg); color:var(--s-info);}
+
+  .grid-2{display:grid; grid-template-columns:1.6fr 1fr; gap:var(--sp-3); align-items:start;}
+  .panel{background:var(--c-surface); border:1px solid var(--c-border); border-radius:var(--radius-lg); padding:var(--sp-3);}
+  .panel__head{display:flex; align-items:center; justify-content:space-between; margin-bottom:var(--sp-2); gap:var(--sp-2); flex-wrap:wrap;}
+  .panel__title{font-size:14.5px; font-weight:700; margin:0;}
+  .panel__link{font-size:12.5px; color:var(--accent-text); text-decoration:none; font-weight:600; background:none; border:0; cursor:pointer;}
+  .panel__link:hover{text-decoration:underline;}
+
+  .bars{display:flex; align-items:flex-end; gap:12px; height:140px; padding-top:var(--sp-1);}
+  .bar-col{flex:1; display:flex; flex-direction:column; align-items:center; gap:8px; height:100%; justify-content:flex-end;}
+  .bar{width:100%; max-width:28px; border-radius:6px 6px 3px 3px; background:linear-gradient(180deg,var(--accent),#5a3dd6); box-shadow:0 0 0 1px rgba(255,255,255,0.04) inset;}
+  .bar.is-light{background:var(--c-surface-3);}
+  .bar-day{font-size:11px; color:var(--c-text-faint); font-weight:600;}
+
+  .task-row{display:flex; align-items:center; gap:12px; padding:11px 4px; border-bottom:1px solid var(--c-border);}
+  .task-row:last-child{border-bottom:0;}
+  .task-check{width:18px; height:18px; border-radius:5px; border:1.5px solid var(--c-border-strong); flex:0 0 auto; cursor:pointer; position:relative; background:transparent;}
+  .task-check.done{background:var(--accent); border-color:var(--accent);}
+  .task-check.done::after{content:'\f00c'; font-family:'Font Awesome 6 Free'; font-weight:900; font-size:10px; color:#fff; position:absolute; inset:0; display:flex; align-items:center; justify-content:center;}
+  .task-main{flex:1; min-width:0;}
+  .task-title{font-size:13.5px; font-weight:600; margin:0 0 2px;}
+  .task-title.done{text-decoration:line-through; color:var(--c-text-faint);}
+  .task-meta{font-size:11.5px; color:var(--c-text-faint);}
+  .pill{font-size:10.5px; font-weight:700; padding:3px 9px; border-radius:999px; white-space:nowrap; display:inline-flex; align-items:center; gap:4px; border:0; cursor:default;}
+  .pill--blocked{background:var(--s-error-bg); color:var(--s-error);}
+  .pill--progress{background:var(--s-info-bg); color:var(--s-info);}
+  .pill--pending{background:var(--c-surface-3); color:var(--c-text-dim);}
+  .pill--done{background:var(--s-success-bg); color:var(--s-success);}
+  .pill--warn{background:var(--s-warning-bg); color:var(--s-warning);}
+  .pill-btn{cursor:pointer;}
+  .pill-btn:hover{filter:brightness(1.25);}
+
+  .cal-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:6px; margin-top:var(--sp-1);}
+  .cal-dow{font-size:10.5px; color:var(--c-text-faint); text-align:center; font-weight:700;}
+  .cal-day{aspect-ratio:1; border-radius:7px; background:var(--c-surface-2); display:flex; align-items:center; justify-content:center; font-size:11px; color:var(--c-text-dim); border:1px solid transparent;}
+  .cal-day.today{border-color:var(--accent); color:var(--accent-text); font-weight:700;}
+  .cal-day.l1{background:rgba(139,107,255,0.10);} .cal-day.l2{background:rgba(139,107,255,0.22);}
+  .cal-day.l3{background:rgba(139,107,255,0.40);} .cal-day.l4{background:rgba(139,107,255,0.65); color:#fff;}
+  .cal-day.muted{color:var(--c-text-faint); opacity:.4;}
+
+  .feed-row{display:flex; gap:10px; padding:10px 0; border-bottom:1px solid var(--c-border);}
+  .feed-row:last-child{border-bottom:0;}
+  .feed-dot{width:28px; height:28px; border-radius:50%; flex:0 0 auto; display:flex; align-items:center; justify-content:center; font-size:11px; background:var(--c-surface-2); border:1px solid var(--c-border);}
+  .feed-text{font-size:12.5px; color:var(--c-text-dim); line-height:1.4;}
+  .feed-text b{color:var(--c-text); font-weight:600;}
+  .feed-time{font-size:11px; color:var(--c-text-faint); margin-top:2px;}
+
+  table{width:100%; border-collapse:collapse;}
+  thead th{text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:0.06em; color:var(--c-text-faint); font-weight:700; padding:0 10px 10px; border-bottom:1px solid var(--c-border); white-space:nowrap;}
+  tbody td{padding:12px 10px; font-size:13px; border-bottom:1px solid var(--c-border); color:var(--c-text-dim); vertical-align:middle;}
+  tbody tr:last-child td{border-bottom:0;}
+  tbody tr:hover{background:var(--c-surface-2);}
+  .cell-main{color:var(--c-text); font-weight:600;}
+  .cell-sub{font-size:11.5px; color:var(--c-text-faint); margin-top:2px;}
+  .proj-dot{width:8px; height:8px; border-radius:50%; display:inline-block; margin-right:7px;}
+  .table-wrap{overflow-x:auto;}
+
+  .progress{height:7px; border-radius:99px; background:var(--c-surface-3); overflow:hidden;}
+  .progress > span{display:block; height:100%; border-radius:99px; background:linear-gradient(90deg,var(--accent),#c3b3ff);}
+  .progress.warn > span{background:linear-gradient(90deg,var(--s-warning),#f7cf6b);}
+  .progress.danger > span{background:linear-gradient(90deg,var(--s-error),#ff9b9b);}
+
+  .switch{width:36px; height:20px; border-radius:99px; background:var(--c-surface-3); border:1px solid var(--c-border-strong); position:relative; cursor:pointer; flex:0 0 auto;}
+  .switch::after{content:''; position:absolute; top:1px; left:1px; width:16px; height:16px; border-radius:50%; background:var(--c-text-faint); transition:transform .15s, background .15s;}
+  .switch.on{background:var(--accent-dim); border-color:var(--accent);}
+  .switch.on::after{transform:translateX(16px); background:var(--accent);}
+
+  .icon-only-btn{background:transparent; border:1px solid var(--c-border); color:var(--c-text-dim); width:30px; height:30px; border-radius:7px; cursor:pointer;}
+  .icon-only-btn:hover{color:var(--c-text); border-color:var(--c-border-strong);}
+
+  /* toolbar */
+  .toolbar{display:flex; align-items:center; gap:var(--sp-1); margin-bottom:var(--sp-3); flex-wrap:wrap;}
+  .toolbar .search{max-width:260px;}
+  .chip-filter{background:var(--c-surface-2); border:1px solid var(--c-border); color:var(--c-text-dim); font-size:12px; font-weight:600; padding:8px 12px; border-radius:9px; cursor:pointer; display:flex; align-items:center; gap:6px;}
+  .chip-filter.active{background:var(--accent-dim); color:var(--accent-text); border-color:var(--accent);}
+
+  /* Project cards */
+  .proj-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:var(--sp-2);}
+  .proj-card{background:var(--c-surface); border:1px solid var(--c-border); border-radius:var(--radius-lg); padding:var(--sp-2); display:flex; flex-direction:column; gap:var(--sp-1);}
+  .proj-card:hover{border-color:var(--c-border-strong);}
+  .proj-card__head{display:flex; align-items:flex-start; justify-content:space-between;}
+  .proj-card__name{font-size:14.5px; font-weight:700; margin:0 0 3px;}
+  .proj-card__client{font-size:11.5px; color:var(--c-text-faint);}
+  .proj-card__meta{display:flex; align-items:center; justify-content:space-between; margin-top:var(--sp-1); font-size:11.5px; color:var(--c-text-faint);}
+
+  /* Kanban */
+  .kanban{display:grid; grid-template-columns:repeat(4,1fr); gap:var(--sp-2);}
+  .kcol{background:var(--c-surface); border:1px solid var(--c-border); border-radius:var(--radius-lg); padding:var(--sp-2); min-height:120px;}
+  .kcol__head{display:flex; align-items:center; justify-content:space-between; margin-bottom:var(--sp-2);}
+  .kcol__title{font-size:12.5px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--c-text-dim);}
+  .kcol__count{font-size:11px; color:var(--c-text-faint); background:var(--c-surface-3); padding:1px 8px; border-radius:99px;}
+  .kcard{background:var(--c-surface-2); border:1px solid var(--c-border); border-radius:9px; padding:10px; margin-bottom:8px;}
+  .kcard__title{font-size:13px; font-weight:600; margin:0 0 6px;}
+  .kcard__foot{display:flex; align-items:center; justify-content:space-between; margin-top:6px;}
+
+  /* Responsibilities */
+  .resp-row{display:flex; gap:12px; align-items:flex-start; padding:12px 4px; border-bottom:1px solid var(--c-border); border-left:3px solid transparent;}
+  .resp-row:last-child{border-bottom:0;}
+  .resp-row.p-high{border-left-color:var(--s-error);}
+  .resp-row.p-med{border-left-color:var(--s-warning);}
+  .resp-row.p-low{border-left-color:var(--s-info);}
+  .pin-btn{background:none; border:0; color:var(--c-text-faint); cursor:pointer; font-size:14px;}
+  .pin-btn.pinned{color:var(--s-warning);}
+
+  /* Modal */
+  .modal-backdrop{position:fixed; inset:0; background:rgba(0,0,0,0.6); backdrop-filter:blur(2px); z-index:100; display:none; align-items:center; justify-content:center;}
+  .modal-backdrop.open{display:flex;}
+  .modal{background:var(--c-surface); border:1px solid var(--c-border-strong); border-radius:var(--radius-lg); width:420px; max-width:92vw; padding:var(--sp-3); box-shadow:0 20px 60px -10px rgba(0,0,0,0.6);}
+  .modal h3{margin:0 0 var(--sp-2); font-size:16px;}
+  .field{margin-bottom:var(--sp-2);}
+  .field label{display:block; font-size:12px; font-weight:600; color:var(--c-text-dim); margin-bottom:6px;}
+  .field input, .field select, .field textarea{
+    width:100%; background:var(--c-surface-3); border:1px solid var(--c-border); border-radius:8px; padding:9px 11px;
+    color:var(--c-text); font-family:var(--font); font-size:13px; outline:0;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus{border-color:var(--accent);}
+  .modal-foot{display:flex; justify-content:flex-end; gap:8px; margin-top:var(--sp-3);}
+
+  /* Slideover */
+  .slideover-backdrop{position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:90; display:none;}
+  .slideover-backdrop.open{display:block;}
+  .slideover{position:fixed; top:0; right:0; height:100vh; width:380px; max-width:92vw; background:var(--c-surface); border-left:1px solid var(--c-border-strong); z-index:91; padding:var(--sp-3); transform:translateX(100%); transition:transform .2s ease; overflow-y:auto;}
+  .slideover.open{transform:translateX(0);}
+  .slideover__head{display:flex; align-items:center; justify-content:space-between; margin-bottom:var(--sp-2);}
+
+  /* Notification dropdown */
+  .notif-panel{position:absolute; top:46px; right:0; width:320px; background:var(--c-surface); border:1px solid var(--c-border-strong); border-radius:var(--radius-lg); box-shadow:0 16px 40px -8px rgba(0,0,0,0.6); display:none; z-index:30; max-height:420px; overflow-y:auto;}
+  .notif-panel.open{display:block;}
+  .notif-panel__head{display:flex; justify-content:space-between; align-items:center; padding:12px 14px; border-bottom:1px solid var(--c-border); font-size:13px; font-weight:700;}
+  .notif-item{display:flex; gap:10px; padding:10px 14px; border-bottom:1px solid var(--c-border);}
+  .notif-item:last-child{border-bottom:0;}
+
+  .toast-wrap{position:fixed; bottom:20px; right:20px; z-index:200; display:flex; flex-direction:column; gap:8px;}
+  .toast{background:var(--c-surface-2); border:1px solid var(--c-border-strong); color:var(--c-text); padding:11px 16px; border-radius:9px; font-size:13px; box-shadow:0 10px 30px -8px rgba(0,0,0,0.6); display:flex; align-items:center; gap:8px; animation:toastIn .18s ease;}
+  .toast i{color:var(--s-success);}
+  @keyframes toastIn{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;}}
+
+  ::-webkit-scrollbar{width:10px; height:10px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+  ::-webkit-scrollbar-thumb{background:var(--c-surface-3); border-radius:99px; border:2px solid var(--c-bg);}
+
+  @media (max-width:1200px){ .proj-grid{grid-template-columns:repeat(2,1fr);} .kanban{grid-template-columns:repeat(2,1fr);} }
+  @media (max-width:1100px){ .tiles{grid-template-columns:repeat(2,1fr);} .grid-2{grid-template-columns:1fr;} }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- ===================== SIDEBAR ===================== -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand__mark">P</div>
+      <div>
+        <div class="brand__name">Pulse</div>
+        <div class="brand__sub">Time &amp; Delivery</div>
+      </div>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-label">Overview</div>
+      <button class="nav-link active" data-view="dashboard"><i class="fas fa-gauge-high"></i> Dashboard</button>
+      <button class="nav-link" data-view="time-entries"><i class="fas fa-clock"></i> Time Entries</button>
+      <button class="nav-link" data-view="reporting"><i class="fas fa-chart-line"></i> Time Reporting</button>
+      <button class="nav-link" data-view="sync-review"><i class="fas fa-rotate"></i> Sync Review</button>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-label">Work</div>
+      <button class="nav-link" data-view="projects"><i class="fas fa-diagram-project"></i> Projects</button>
+      <button class="nav-link" data-view="tasks"><i class="fas fa-list-check"></i> Tasks <span class="nav-badge">12</span></button>
+      <button class="nav-link" data-view="responsibilities"><i class="fas fa-user-group"></i> Responsibilities</button>
+      <button class="nav-link" data-view="tickets"><i class="fas fa-ticket"></i> Tickets <span class="nav-badge">3</span></button>
+      <button class="nav-link" data-view="purchase-orders"><i class="fas fa-file-invoice-dollar"></i> Purchase Orders</button>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-label">Admin</div>
+      <button class="nav-link" data-view="users"><i class="fas fa-users"></i> Users</button>
+      <button class="nav-link" data-view="profile"><i class="fas fa-id-badge"></i> Profile</button>
+    </div>
+
+    <div class="sidebar-foot">
+      <div class="user-chip" data-view-trigger="profile">
+        <div class="avatar">MR</div>
+        <div>
+          <div class="user-chip__name">Meher Raju</div>
+          <div class="user-chip__role">Manager</div>
+        </div>
+        <i class="fas fa-ellipsis-vertical" style="margin-left:auto; color:var(--c-text-faint); font-size:12px;"></i>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ===================== MAIN ===================== -->
+  <div class="main">
+
+    <div class="topbar">
+      <div class="search">
+        <i class="fas fa-magnifying-glass" style="font-size:12px;"></i>
+        <input placeholder="Search projects, tasks, tickets…">
+        <kbd>⌘K</kbd>
+      </div>
+      <div class="topbar-actions">
+        <div class="icon-btn" id="bellBtn"><i class="far fa-bell"></i><span class="dot"></span>
+          <div class="notif-panel" id="notifPanel">
+            <div class="notif-panel__head"><span>Notifications</span><button class="panel__link" onclick="markAllRead()">Mark all read</button></div>
+            <div id="notifList"></div>
+          </div>
+        </div>
+        <div class="icon-btn" id="themeBtn" onclick="toggleTheme()"><i class="fas fa-sun"></i></div>
+        <button class="btn btn-primary" onclick="openModal('modal-time-entry')"><i class="fas fa-plus"></i> Log time</button>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- ===================== DASHBOARD ===================== -->
+      <section class="view active" id="view-dashboard">
+        <div class="page-head">
+          <div>
+            <p class="page-greet">Welcome back, Meher 👋</p>
+            <h1 class="page-title">Dashboard</h1>
+          </div>
+          <div class="seg">
+            <button class="active">This week</button>
+            <button>This month</button>
+            <button>Quarter</button>
+          </div>
+        </div>
+
+        <div class="tiles">
+          <div class="tile tile--violet">
+            <div class="tile__top"><span class="tile__icon"><i class="fas fa-clock"></i></span><span class="tile__trend trend-up"><i class="fas fa-arrow-up"></i> 8%</span></div>
+            <div class="tile__value">34.5h</div><div class="tile__label">Logged this week</div>
+          </div>
+          <div class="tile tile--green">
+            <div class="tile__top"><span class="tile__icon"><i class="fas fa-circle-check"></i></span><span class="tile__trend trend-up"><i class="fas fa-arrow-up"></i> 3</span></div>
+            <div class="tile__value">18</div><div class="tile__label">Tasks completed</div>
+          </div>
+          <div class="tile tile--amber">
+            <div class="tile__top"><span class="tile__icon"><i class="fas fa-triangle-exclamation"></i></span><span class="tile__trend trend-down"><i class="fas fa-arrow-down"></i> 1</span></div>
+            <div class="tile__value">4</div><div class="tile__label">Blocked tasks</div>
+          </div>
+          <div class="tile tile--blue">
+            <div class="tile__top"><span class="tile__icon"><i class="fas fa-ticket"></i></span><span class="tile__trend trend-up"><i class="fas fa-arrow-up"></i> 2</span></div>
+            <div class="tile__value">3</div><div class="tile__label">Open tickets</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div style="display:flex; flex-direction:column; gap:var(--sp-3);">
+
+            <div class="panel">
+              <div class="panel__head"><h3 class="panel__title">Hours logged</h3><button class="panel__link" onclick="goto('reporting')">View report <i class="fas fa-arrow-right" style="font-size:10px;"></i></button></div>
+              <div class="bars">
+                <div class="bar-col"><div class="bar" style="height:58%;"></div><span class="bar-day">Mon</span></div>
+                <div class="bar-col"><div class="bar" style="height:78%;"></div><span class="bar-day">Tue</span></div>
+                <div class="bar-col"><div class="bar" style="height:92%;"></div><span class="bar-day">Wed</span></div>
+                <div class="bar-col"><div class="bar" style="height:66%;"></div><span class="bar-day">Thu</span></div>
+                <div class="bar-col"><div class="bar" style="height:84%;"></div><span class="bar-day">Fri</span></div>
+                <div class="bar-col"><div class="bar is-light" style="height:14%;"></div><span class="bar-day">Sat</span></div>
+                <div class="bar-col"><div class="bar is-light" style="height:6%;"></div><span class="bar-day">Sun</span></div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel__head"><h3 class="panel__title">My tasks</h3><button class="panel__link" onclick="goto('tasks')">See all <i class="fas fa-arrow-right" style="font-size:10px;"></i></button></div>
+              <div class="task-row"><button class="task-check done" onclick="toggleTask(this)"></button>
+                <div class="task-main"><p class="task-title done">Finalize purchase order reconciliation</p><p class="task-meta">Finance Ops · Completed yesterday</p></div>
+                <span class="pill pill--done">Done</span></div>
+              <div class="task-row"><button class="task-check" onclick="toggleTask(this)"></button>
+                <div class="task-main"><p class="task-title">Review support ticket backlog for Acme Corp</p><p class="task-meta">Support · Due today</p></div>
+                <span class="pill pill--progress">In progress</span></div>
+              <div class="task-row"><button class="task-check" onclick="toggleTask(this)"></button>
+                <div class="task-main"><p class="task-title">Migrate time-entry schema to new status enum</p><p class="task-meta">Platform · Blocked on review</p></div>
+                <span class="pill pill--blocked">Blocked</span></div>
+              <div class="task-row"><button class="task-check" onclick="toggleTask(this)"></button>
+                <div class="task-main"><p class="task-title">Prepare sprint demo for client onboarding flow</p><p class="task-meta">Delivery · Due Friday</p></div>
+                <span class="pill pill--pending">Pending</span></div>
+            </div>
+
+            <div class="panel">
+              <div class="panel__head"><h3 class="panel__title">Recent time entries</h3><button class="panel__link" onclick="goto('time-entries')">Open log <i class="fas fa-arrow-right" style="font-size:10px;"></i></button></div>
+              <div class="table-wrap"><table>
+                <thead><tr><th>Project</th><th>Task</th><th>Date</th><th>Hours</th><th>Status</th></tr></thead>
+                <tbody>
+                  <tr><td class="cell-main"><span class="proj-dot" style="background:var(--accent);"></span>Core Platform</td><td>API rate-limit rework</td><td>Dec 18</td><td>4.5h</td><td><span class="pill pill--done">Approved</span></td></tr>
+                  <tr><td class="cell-main"><span class="proj-dot" style="background:var(--s-info);"></span>Client Onboarding</td><td>Client kickoff call</td><td>Dec 18</td><td>1.0h</td><td><span class="pill pill--pending">Pending</span></td></tr>
+                  <tr><td class="cell-main"><span class="proj-dot" style="background:var(--s-warning);"></span>Internal Tools</td><td>Sidebar redesign review</td><td>Dec 17</td><td>2.5h</td><td><span class="pill pill--progress">Submitted</span></td></tr>
+                </tbody>
+              </table></div>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:var(--sp-3);">
+            <div class="panel">
+              <div class="panel__head"><h3 class="panel__title">December</h3><button class="panel__link"><i class="fas fa-chevron-left"></i></button></div>
+              <div class="cal-grid">
+                <div class="cal-dow">M</div><div class="cal-dow">T</div><div class="cal-dow">W</div><div class="cal-dow">T</div><div class="cal-dow">F</div><div class="cal-dow">S</div><div class="cal-dow">S</div>
+                <div class="cal-day muted">30</div><div class="cal-day l2">1</div><div class="cal-day l3">2</div><div class="cal-day l1">3</div><div class="cal-day l4">4</div><div class="cal-day">5</div><div class="cal-day">6</div>
+                <div class="cal-day l2">8</div><div class="cal-day l3">9</div><div class="cal-day l1">10</div><div class="cal-day l4">11</div><div class="cal-day l2">12</div><div class="cal-day">13</div><div class="cal-day">14</div>
+                <div class="cal-day l3">15</div><div class="cal-day l1">16</div><div class="cal-day l2">17</div><div class="cal-day today">19</div><div class="cal-day">20</div><div class="cal-day">21</div><div class="cal-day">22</div>
+              </div>
+              <div style="display:flex; justify-content:space-between; margin-top:var(--sp-2); font-size:11px; color:var(--c-text-faint);">
+                <span>Less</span>
+                <div style="display:flex; gap:4px;">
+                  <span style="width:11px;height:11px;border-radius:3px;background:var(--c-surface-2);display:inline-block;"></span>
+                  <span style="width:11px;height:11px;border-radius:3px;background:rgba(139,107,255,0.10);display:inline-block;"></span>
+                  <span style="width:11px;height:11px;border-radius:3px;background:rgba(139,107,255,0.22);display:inline-block;"></span>
+                  <span style="width:11px;height:11px;border-radius:3px;background:rgba(139,107,255,0.40);display:inline-block;"></span>
+                  <span style="width:11px;height:11px;border-radius:3px;background:rgba(139,107,255,0.65);display:inline-block;"></span>
+                </div>
+                <span>More</span>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel__head"><h3 class="panel__title">Activity</h3></div>
+              <div class="feed-row"><div class="feed-dot"><i class="fas fa-check" style="color:var(--s-success);"></i></div><div><p class="feed-text"><b>Priya S.</b> approved your time entry for <b>Core Platform</b></p><p class="feed-time">12 min ago</p></div></div>
+              <div class="feed-row"><div class="feed-dot"><i class="fas fa-ticket" style="color:var(--s-info);"></i></div><div><p class="feed-text">New ticket <b>#4821</b> assigned to you</p><p class="feed-time">1 hr ago</p></div></div>
+              <div class="feed-row"><div class="feed-dot"><i class="fas fa-triangle-exclamation" style="color:var(--s-warning);"></i></div><div><p class="feed-text">Task <b>Migrate time-entry schema</b> marked blocked</p><p class="feed-time">3 hrs ago</p></div></div>
+              <div class="feed-row"><div class="feed-dot"><i class="fas fa-file-invoice-dollar" style="color:var(--accent-text);"></i></div><div><p class="feed-text">Purchase order <b>PO-2291</b> consumed 92% of budget</p><p class="feed-time">Yesterday</p></div></div>
+            </div>
+
+            <div class="panel" style="background:linear-gradient(145deg, rgba(139,107,255,0.12), rgba(139,107,255,0.02)); border-color:var(--c-border-strong);">
+              <p style="font-size:12.5px; color:var(--c-text-dim); margin:0 0 6px; font-weight:600;">Weekly target</p>
+              <div style="display:flex; align-items:baseline; gap:6px; margin-bottom:10px;"><span style="font-size:22px; font-weight:800;">34.5</span><span style="font-size:12.5px; color:var(--c-text-faint);">/ 40h</span></div>
+              <div class="progress"><span style="width:86%;"></span></div>
+              <p style="font-size:11.5px; color:var(--c-text-faint); margin:10px 0 0;">5.5h left to hit target</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== TIME ENTRIES ===================== -->
+      <section class="view" id="view-time-entries">
+        <div class="page-head">
+          <div><p class="page-greet">Week of Dec 15 – Dec 21</p><h1 class="page-title">Time Entries</h1></div>
+          <button class="btn btn-primary" onclick="openModal('modal-time-entry')"><i class="fas fa-plus"></i> Add entry</button>
+        </div>
+
+        <div class="panel" style="margin-bottom:var(--sp-3);">
+          <div class="panel__head"><h3 class="panel__title">This week</h3><span class="pill pill--pending">28.5h logged / 40h target</span></div>
+          <div class="bars">
+            <div class="bar-col"><div class="bar" style="height:58%;"></div><span class="bar-day">Mon 8.0</span></div>
+            <div class="bar-col"><div class="bar" style="height:78%;"></div><span class="bar-day">Tue 8.0</span></div>
+            <div class="bar-col"><div class="bar" style="height:92%;"></div><span class="bar-day">Wed 9.0</span></div>
+            <div class="bar-col"><div class="bar" style="height:30%;"></div><span class="bar-day">Thu 3.5</span></div>
+            <div class="bar-col"><div class="bar is-light" style="height:0%;"></div><span class="bar-day">Fri 0</span></div>
+            <div class="bar-col"><div class="bar is-light" style="height:0%;"></div><span class="bar-day">Sat 0</span></div>
+            <div class="bar-col"><div class="bar is-light" style="height:0%;"></div><span class="bar-day">Sun 0</span></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel__head">
+            <h3 class="panel__title">Entries</h3>
+            <button class="btn btn-ghost btn-sm" onclick="toast('Week submitted for approval (demo)')"><i class="fas fa-paper-plane"></i> Submit week</button>
+          </div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Date</th><th>Project</th><th>Task</th><th>Description</th><th>Hours</th><th>Status</th><th></th></tr></thead>
+            <tbody id="timeEntriesBody">
+              <tr><td>Mon, Dec 15</td><td class="cell-main">Core Platform</td><td>API rate-limit rework</td><td>Implemented sliding window limiter</td><td>4.5h</td><td><span class="pill pill--done">Approved</span></td><td><button class="icon-only-btn" onclick="this.closest('tr').remove()"><i class="fas fa-trash"></i></button></td></tr>
+              <tr><td>Mon, Dec 15</td><td class="cell-main">Internal Tools</td><td>Sidebar redesign review</td><td>Design review sync</td><td>3.5h</td><td><span class="pill pill--done">Approved</span></td><td><button class="icon-only-btn" onclick="this.closest('tr').remove()"><i class="fas fa-trash"></i></button></td></tr>
+              <tr><td>Tue, Dec 16</td><td class="cell-main">Client Onboarding</td><td>Client kickoff call</td><td>Discovery call with Acme</td><td>1.0h</td><td><span class="pill pill--pending">Pending</span></td><td><button class="icon-only-btn" onclick="this.closest('tr').remove()"><i class="fas fa-trash"></i></button></td></tr>
+              <tr><td>Tue, Dec 16</td><td class="cell-main">Core Platform</td><td>Bug triage</td><td>Weekly bug triage session</td><td>7.0h</td><td><span class="pill pill--progress">Submitted</span></td><td><button class="icon-only-btn" onclick="this.closest('tr').remove()"><i class="fas fa-trash"></i></button></td></tr>
+              <tr><td>Wed, Dec 17</td><td class="cell-main">Core Platform</td><td>Schema migration</td><td>Drafted migration plan</td><td>9.0h</td><td><span class="pill pill--progress">Submitted</span></td><td><button class="icon-only-btn" onclick="this.closest('tr').remove()"><i class="fas fa-trash"></i></button></td></tr>
+              <tr><td>Thu, Dec 18</td><td class="cell-main">Client Onboarding</td><td>Onboarding deck</td><td>Prepared onboarding slides</td><td>3.5h</td><td><span class="pill pill--pending">Pending</span></td><td><button class="icon-only-btn" onclick="this.closest('tr').remove()"><i class="fas fa-trash"></i></button></td></tr>
+            </tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <!-- ===================== TIME REPORTING ===================== -->
+      <section class="view" id="view-reporting">
+        <div class="page-head">
+          <div><p class="page-greet">Team overview</p><h1 class="page-title">Time Reporting</h1></div>
+          <button class="btn btn-ghost" onclick="toast('Export started (demo)')"><i class="fas fa-file-export"></i> Export MIS</button>
+        </div>
+        <div class="toolbar">
+          <div class="search"><i class="fas fa-magnifying-glass" style="font-size:12px;"></i><input placeholder="Search team member…"></div>
+          <button class="chip-filter active">All projects</button>
+          <button class="chip-filter">Core Platform</button>
+          <button class="chip-filter">Client Onboarding</button>
+          <button class="chip-filter">Internal Tools</button>
+        </div>
+        <div class="panel">
+          <div class="table-wrap"><table>
+            <thead><tr><th>Employee</th><th>Role</th><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Total</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td class="cell-main"><div style="display:flex;align-items:center;gap:8px;"><span class="avatar sm">MR</span>Meher Raju</div></td><td>Manager</td><td>8</td><td>8</td><td>9</td><td>3.5</td><td>0</td><td class="cell-main">28.5h</td><td><span class="pill pill--progress">Submitted</span></td></tr>
+              <tr><td class="cell-main"><div style="display:flex;align-items:center;gap:8px;"><span class="avatar sm">PS</span>Priya Sharma</div></td><td>Developer</td><td>8</td><td>7.5</td><td>8</td><td>8</td><td>6</td><td class="cell-main">37.5h</td><td><span class="pill pill--done">Approved</span></td></tr>
+              <tr><td class="cell-main"><div style="display:flex;align-items:center;gap:8px;"><span class="avatar sm">AK</span>Arjun Kapoor</div></td><td>Developer</td><td>6</td><td>8</td><td>8</td><td>8</td><td>8</td><td class="cell-main">38.0h</td><td><span class="pill pill--done">Approved</span></td></tr>
+              <tr><td class="cell-main"><div style="display:flex;align-items:center;gap:8px;"><span class="avatar sm">NV</span>Neha Verma</div></td><td>Support</td><td>4</td><td>5</td><td>0</td><td>6</td><td>5</td><td class="cell-main">20.0h</td><td><span class="pill pill--blocked">Flagged</span></td></tr>
+              <tr><td class="cell-main"><div style="display:flex;align-items:center;gap:8px;"><span class="avatar sm">SD</span>Sahil Desai</div></td><td>Developer</td><td>8</td><td>8</td><td>7</td><td>8</td><td>8</td><td class="cell-main">39.0h</td><td><span class="pill pill--pending">Pending</span></td></tr>
+            </tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <!-- ===================== SYNC REVIEW ===================== -->
+      <section class="view" id="view-sync-review">
+        <div class="page-head">
+          <div><p class="page-greet">Manager review</p><h1 class="page-title">Sync Review</h1></div>
+          <div class="seg"><button class="active">Dec 18</button><button>Dec 17</button><button>Dec 16</button></div>
+        </div>
+        <div class="panel">
+          <div class="panel__head"><h3 class="panel__title">Pending day approvals</h3></div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Employee</th><th>Date</th><th>Hours</th><th>Tasks logged</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody id="syncReviewBody">
+              <tr><td class="cell-main">Priya Sharma</td><td>Dec 18</td><td>8.0h</td><td>3 tasks</td><td><span class="pill pill--pending">Pending</span></td><td>
+                <button class="btn btn-ghost btn-sm" onclick="setReviewStatus(this,'approved')"><i class="fas fa-check"></i> Approve</button>
+                <button class="btn btn-danger-ghost btn-sm" onclick="setReviewStatus(this,'rejected')"><i class="fas fa-xmark"></i> Reject</button>
+              </td></tr>
+              <tr><td class="cell-main">Arjun Kapoor</td><td>Dec 18</td><td>8.0h</td><td>4 tasks</td><td><span class="pill pill--pending">Pending</span></td><td>
+                <button class="btn btn-ghost btn-sm" onclick="setReviewStatus(this,'approved')"><i class="fas fa-check"></i> Approve</button>
+                <button class="btn btn-danger-ghost btn-sm" onclick="setReviewStatus(this,'rejected')"><i class="fas fa-xmark"></i> Reject</button>
+              </td></tr>
+              <tr><td class="cell-main">Neha Verma</td><td>Dec 18</td><td>6.0h</td><td>2 tasks</td><td><span class="pill pill--pending">Pending</span></td><td>
+                <button class="btn btn-ghost btn-sm" onclick="setReviewStatus(this,'approved')"><i class="fas fa-check"></i> Approve</button>
+                <button class="btn btn-danger-ghost btn-sm" onclick="setReviewStatus(this,'rejected')"><i class="fas fa-xmark"></i> Reject</button>
+              </td></tr>
+            </tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <!-- ===================== PROJECTS ===================== -->
+      <section class="view" id="view-projects">
+        <div class="page-head">
+          <div><p class="page-greet">8 projects</p><h1 class="page-title">Projects</h1></div>
+          <button class="btn btn-primary" onclick="openModal('modal-project')"><i class="fas fa-plus"></i> New project</button>
+        </div>
+        <div class="proj-grid">
+          <div class="proj-card">
+            <div class="proj-card__head"><div><p class="proj-card__name">Core Platform</p><p class="proj-card__client">Internal · Engineering</p></div><span class="pill pill--done">Active</span></div>
+            <div class="avatar-stack"><span class="avatar sm">MR</span><span class="avatar sm">PS</span><span class="avatar sm">AK</span></div>
+            <div class="progress"><span style="width:62%;"></span></div>
+            <div class="proj-card__meta"><span>PO consumed 62%</span><span>12 tasks</span></div>
+          </div>
+          <div class="proj-card">
+            <div class="proj-card__head"><div><p class="proj-card__name">Client Onboarding</p><p class="proj-card__client">Acme Corp</p></div><span class="pill pill--done">Active</span></div>
+            <div class="avatar-stack"><span class="avatar sm">NV</span><span class="avatar sm">SD</span></div>
+            <div class="progress warn"><span style="width:88%;"></span></div>
+            <div class="proj-card__meta"><span>PO consumed 88%</span><span>7 tasks</span></div>
+          </div>
+          <div class="proj-card">
+            <div class="proj-card__head"><div><p class="proj-card__name">Internal Tools</p><p class="proj-card__client">Internal · Platform</p></div><span class="pill pill--pending">On hold</span></div>
+            <div class="avatar-stack"><span class="avatar sm">MR</span></div>
+            <div class="progress"><span style="width:34%;"></span></div>
+            <div class="proj-card__meta"><span>PO consumed 34%</span><span>5 tasks</span></div>
+          </div>
+          <div class="proj-card">
+            <div class="proj-card__head"><div><p class="proj-card__name">Support Desk Revamp</p><p class="proj-card__client">Internal · Support</p></div><span class="pill pill--done">Active</span></div>
+            <div class="avatar-stack"><span class="avatar sm">NV</span><span class="avatar sm">AK</span></div>
+            <div class="progress danger"><span style="width:96%;"></span></div>
+            <div class="proj-card__meta"><span>PO consumed 96%</span><span>9 tasks</span></div>
+          </div>
+          <div class="proj-card">
+            <div class="proj-card__head"><div><p class="proj-card__name">Northwind Migration</p><p class="proj-card__client">Northwind Traders</p></div><span class="pill pill--blocked">Closed</span></div>
+            <div class="avatar-stack"><span class="avatar sm">SD</span></div>
+            <div class="progress"><span style="width:100%;"></span></div>
+            <div class="proj-card__meta"><span>PO consumed 100%</span><span>21 tasks</span></div>
+          </div>
+          <div class="proj-card">
+            <div class="proj-card__head"><div><p class="proj-card__name">Mobile App Revamp</p><p class="proj-card__client">Internal · Product</p></div><span class="pill pill--pending">Planning</span></div>
+            <div class="avatar-stack"><span class="avatar sm">PS</span><span class="avatar sm">MR</span></div>
+            <div class="progress"><span style="width:8%;"></span></div>
+            <div class="proj-card__meta"><span>PO consumed 8%</span><span>2 tasks</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== TASKS ===================== -->
+      <section class="view" id="view-tasks">
+        <div class="page-head">
+          <div><p class="page-greet">12 open tasks</p><h1 class="page-title">Tasks</h1></div>
+          <button class="btn btn-primary" onclick="openModal('modal-task')"><i class="fas fa-plus"></i> New task</button>
+        </div>
+        <div class="kanban">
+          <div class="kcol">
+            <div class="kcol__head"><span class="kcol__title">Not started</span><span class="kcol__count">3</span></div>
+            <div class="kcard"><p class="kcard__title">Prepare sprint demo for client onboarding</p><div class="kcard__foot"><span class="pill pill--pending">Medium</span><span class="avatar sm">SD</span></div></div>
+            <div class="kcard"><p class="kcard__title">Draft Q1 capacity plan</p><div class="kcard__foot"><span class="pill pill--pending">Low</span><span class="avatar sm">MR</span></div></div>
+            <div class="kcard"><p class="kcard__title">Set up new project workspace</p><div class="kcard__foot"><span class="pill pill--warn">High</span><span class="avatar sm">PS</span></div></div>
+          </div>
+          <div class="kcol">
+            <div class="kcol__head"><span class="kcol__title">In progress</span><span class="kcol__count">4</span></div>
+            <div class="kcard"><p class="kcard__title">Review support ticket backlog for Acme Corp</p><div class="kcard__foot"><span class="pill pill--warn">High</span><span class="avatar sm">NV</span></div></div>
+            <div class="kcard"><p class="kcard__title">Implement rate-limit middleware</p><div class="kcard__foot"><span class="pill pill--pending">Medium</span><span class="avatar sm">AK</span></div></div>
+            <div class="kcard"><p class="kcard__title">Design review for sidebar redesign</p><div class="kcard__foot"><span class="pill pill--pending">Medium</span><span class="avatar sm">MR</span></div></div>
+            <div class="kcard"><p class="kcard__title">Freshdesk group sync validation</p><div class="kcard__foot"><span class="pill pill--pending">Low</span><span class="avatar sm">SD</span></div></div>
+          </div>
+          <div class="kcol">
+            <div class="kcol__head"><span class="kcol__title">Blocked</span><span class="kcol__count">2</span></div>
+            <div class="kcard"><p class="kcard__title">Migrate time-entry schema to new status enum</p><div class="kcard__foot"><span class="pill pill--blocked">High</span><span class="avatar sm">MR</span></div></div>
+            <div class="kcard"><p class="kcard__title">Purchase order approval — waiting on finance</p><div class="kcard__foot"><span class="pill pill--blocked">Medium</span><span class="avatar sm">PS</span></div></div>
+          </div>
+          <div class="kcol">
+            <div class="kcol__head"><span class="kcol__title">Done</span><span class="kcol__count">3</span></div>
+            <div class="kcard"><p class="kcard__title">Finalize purchase order reconciliation</p><div class="kcard__foot"><span class="pill pill--done">Done</span><span class="avatar sm">MR</span></div></div>
+            <div class="kcard"><p class="kcard__title">Ship dashboard v2</p><div class="kcard__foot"><span class="pill pill--done">Done</span><span class="avatar sm">AK</span></div></div>
+            <div class="kcard"><p class="kcard__title">Onboard Neha Verma</p><div class="kcard__foot"><span class="pill pill--done">Done</span><span class="avatar sm">NV</span></div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== RESPONSIBILITIES ===================== -->
+      <section class="view" id="view-responsibilities">
+        <div class="page-head">
+          <div><p class="page-greet">Recurring &amp; one-off ownership</p><h1 class="page-title">Responsibilities</h1></div>
+          <button class="btn btn-primary" onclick="openModal('modal-responsibility')"><i class="fas fa-plus"></i> New responsibility</button>
+        </div>
+        <div class="panel">
+          <div class="resp-row p-high">
+            <button class="pin-btn pinned" onclick="togglePin(this)"><i class="fas fa-thumbtack"></i></button>
+            <div class="task-main"><p class="task-title">Weekly PO budget reconciliation</p><p class="task-meta">Recurs every Monday · Due today · 3 comments</p></div>
+            <span class="pill pill--blocked">High</span>
+          </div>
+          <div class="resp-row p-med">
+            <button class="pin-btn" onclick="togglePin(this)"><i class="far fa-thumbtack"></i></button>
+            <div class="task-main"><p class="task-title">Monthly Freshdesk group sync audit</p><p class="task-meta">Recurs monthly · Due Dec 31 · 1 comment</p></div>
+            <span class="pill pill--warn">Medium</span>
+          </div>
+          <div class="resp-row p-low">
+            <button class="pin-btn" onclick="togglePin(this)"><i class="far fa-thumbtack"></i></button>
+            <div class="task-main"><p class="task-title">Quarterly access review for admin users</p><p class="task-meta">One-off · Due Jan 15 · No comments</p></div>
+            <span class="pill pill--info" style="background:var(--s-info-bg); color:var(--s-info);">Low</span>
+          </div>
+          <div class="resp-row p-med">
+            <button class="pin-btn" onclick="togglePin(this)"><i class="far fa-thumbtack"></i></button>
+            <div class="task-main"><p class="task-title">Client onboarding checklist owner</p><p class="task-meta">Per-project · Due on project start · 5 comments</p></div>
+            <span class="pill pill--warn">Medium</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== TICKETS ===================== -->
+      <section class="view" id="view-tickets">
+        <div class="page-head">
+          <div><p class="page-greet">Support desk</p><h1 class="page-title">Tickets</h1></div>
+          <button class="btn btn-ghost" onclick="toast('Synced latest tickets (demo)')"><i class="fas fa-rotate"></i> Sync now</button>
+        </div>
+        <div class="panel">
+          <div class="table-wrap"><table>
+            <thead><tr><th>#</th><th>Subject</th><th>Requester</th><th>Assignee</th><th>Co-devs</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr onclick="openSlideover()" style="cursor:pointer;"><td class="cell-main">#4821</td><td>Login redirect loop on SSO</td><td>Acme Corp</td><td><span class="avatar sm">NV</span></td><td><div class="avatar-stack"><span class="avatar sm">AK</span></div></td><td><span class="pill pill--blocked">Open</span></td></tr>
+              <tr onclick="openSlideover()" style="cursor:pointer;"><td class="cell-main">#4819</td><td>Export fails for large date ranges</td><td>Northwind Traders</td><td><span class="avatar sm">SD</span></td><td><div class="avatar-stack"><span class="avatar sm">MR</span><span class="avatar sm">PS</span></div></td><td><span class="pill pill--progress">In progress</span></td></tr>
+              <tr onclick="openSlideover()" style="cursor:pointer;"><td class="cell-main">#4812</td><td>Time entry rounding mismatch</td><td>Internal</td><td><span class="avatar sm">PS</span></td><td><div class="avatar-stack"></div></td><td><span class="pill pill--done">Resolved</span></td></tr>
+            </tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <!-- ===================== PURCHASE ORDERS ===================== -->
+      <section class="view" id="view-purchase-orders">
+        <div class="page-head">
+          <div><p class="page-greet">Budget tracking</p><h1 class="page-title">Purchase Orders</h1></div>
+          <button class="btn btn-primary" onclick="openModal('modal-po')"><i class="fas fa-plus"></i> New PO</button>
+        </div>
+        <div class="panel">
+          <div class="table-wrap"><table>
+            <thead><tr><th>PO number</th><th>Project</th><th>Amount</th><th>Consumed</th><th>Status</th><th>Created</th><th></th></tr></thead>
+            <tbody>
+              <tr><td class="cell-main">PO-2291</td><td>Support Desk Revamp</td><td>$42,000</td><td style="min-width:140px;"><div class="progress danger"><span style="width:96%;"></span></div><span class="cell-sub">96% used</span></td><td><span class="pill pill--blocked">Active</span></td><td>Oct 02</td><td><button class="btn btn-danger-ghost btn-sm" onclick="toast('PO cancelled (demo)')">Cancel</button></td></tr>
+              <tr><td class="cell-main">PO-2288</td><td>Client Onboarding</td><td>$18,500</td><td style="min-width:140px;"><div class="progress warn"><span style="width:88%;"></span></div><span class="cell-sub">88% used</span></td><td><span class="pill pill--done">Active</span></td><td>Nov 11</td><td><button class="btn btn-danger-ghost btn-sm" onclick="toast('PO cancelled (demo)')">Cancel</button></td></tr>
+              <tr><td class="cell-main">PO-2276</td><td>Core Platform</td><td>$65,000</td><td style="min-width:140px;"><div class="progress"><span style="width:62%;"></span></div><span class="cell-sub">62% used</span></td><td><span class="pill pill--done">Active</span></td><td>Sep 20</td><td><button class="btn btn-danger-ghost btn-sm" onclick="toast('PO cancelled (demo)')">Cancel</button></td></tr>
+              <tr><td class="cell-main">PO-2201</td><td>Northwind Migration</td><td>$120,000</td><td style="min-width:140px;"><div class="progress"><span style="width:100%;"></span></div><span class="cell-sub">100% used</span></td><td><span class="pill pill--pending">Closed</span></td><td>Jun 04</td><td><button class="btn btn-ghost btn-sm" disabled>Cancel</button></td></tr>
+            </tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <!-- ===================== USERS ===================== -->
+      <section class="view" id="view-users">
+        <div class="page-head">
+          <div><p class="page-greet">22 accounts</p><h1 class="page-title">Users</h1></div>
+          <button class="btn btn-primary" onclick="openModal('modal-invite')"><i class="fas fa-user-plus"></i> Invite user</button>
+        </div>
+        <div class="panel">
+          <div class="table-wrap"><table>
+            <thead><tr><th>User</th><th>Email</th><th>Role</th><th>Manager</th><th>Active</th><th></th></tr></thead>
+            <tbody>
+              <tr><td class="cell-main"><div style="display:flex;align-items:center;gap:8px;"><span class="avatar sm">MR</span>Meher Raju</div></td><td>meher@example.com</td><td><span class="pill pill--done">Manager</span></td><td>—</td><td><div class="switch on" onclick="this.classList.toggle('on')"></div></td><td><button class="icon-only-btn"><i class="fas fa-key"></i></button></td></tr>
+              <tr><td class="cell-main"><div style="display:flex;align-items:center;gap:8px;"><span class="avatar sm">PS</span>Priya Sharma</div></td><td>priya@example.com</td><td><span class="pill pill--pending">Developer</span></td><td>Meher Raju</td><td><div class="switch on" onclick="this.classList.toggle('on')"></div></td><td><button class="icon-only-btn"><i class="fas fa-key"></i></button></td></tr>
+              <tr><td class="cell-main"><div style="display:flex;align-items:center;gap:8px;"><span class="avatar sm">AK</span>Arjun Kapoor</div></td><td>arjun@example.com</td><td><span class="pill pill--pending">Developer</span></td><td>Meher Raju</td><td><div class="switch on" onclick="this.classList.toggle('on')"></div></td><td><button class="icon-only-btn"><i class="fas fa-key"></i></button></td></tr>
+              <tr><td class="cell-main"><div style="display:flex;align-items:center;gap:8px;"><span class="avatar sm">NV</span>Neha Verma</div></td><td>neha@example.com</td><td><span class="pill pill--pending">Support</span></td><td>Priya Sharma</td><td><div class="switch" onclick="this.classList.toggle('on')"></div></td><td><button class="icon-only-btn"><i class="fas fa-key"></i></button></td></tr>
+              <tr><td class="cell-main"><div style="display:flex;align-items:center;gap:8px;"><span class="avatar sm">SD</span>Sahil Desai</div></td><td>sahil@example.com</td><td><span class="pill pill--pending">Developer</span></td><td>Meher Raju</td><td><div class="switch on" onclick="this.classList.toggle('on')"></div></td><td><button class="icon-only-btn"><i class="fas fa-key"></i></button></td></tr>
+            </tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <!-- ===================== PROFILE ===================== -->
+      <section class="view" id="view-profile">
+        <div class="page-head"><div><p class="page-greet">Account</p><h1 class="page-title">Profile</h1></div></div>
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel__head"><h3 class="panel__title">Change password</h3></div>
+            <div class="field"><label>Current password</label><input type="password" placeholder="••••••••"></div>
+            <div class="field"><label>New password</label><input type="password" placeholder="••••••••"></div>
+            <div class="field"><label>Confirm new password</label><input type="password" placeholder="••••••••"></div>
+            <button class="btn btn-primary" onclick="toast('Password updated (demo)')"><i class="fas fa-lock"></i> Update password</button>
+          </div>
+          <div class="panel" style="text-align:center;">
+            <div class="avatar" style="width:72px; height:72px; font-size:24px; margin:0 auto var(--sp-2);">MR</div>
+            <p class="cell-main" style="margin:0;">Meher Raju</p>
+            <p class="cell-sub" style="margin-bottom:var(--sp-2);">Manager · meher@example.com</p>
+            <button class="btn btn-ghost btn-sm" onclick="toast('Photo updated (demo)')"><i class="fas fa-camera"></i> Change photo</button>
+            <button class="btn btn-danger-ghost btn-sm" onclick="toast('Photo removed (demo)')"><i class="fas fa-trash"></i> Remove</button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<!-- ===================== MODALS ===================== -->
+<div class="modal-backdrop" id="modal-time-entry" onclick="closeOnBackdrop(event,'modal-time-entry')">
+  <div class="modal">
+    <h3>Log time</h3>
+    <div class="field"><label>Project</label><select><option>Core Platform</option><option>Client Onboarding</option><option>Internal Tools</option></select></div>
+    <div class="field"><label>Task</label><select><option>API rate-limit rework</option><option>Client kickoff call</option><option>Bug triage</option></select></div>
+    <div class="field"><label>Date</label><input type="date" value="2026-12-19"></div>
+    <div class="field"><label>Hours</label><input type="number" placeholder="e.g. 4.5" step="0.5"></div>
+    <div class="field"><label>Description</label><textarea rows="2" placeholder="What did you work on?"></textarea></div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal('modal-time-entry')">Cancel</button><button class="btn btn-primary" onclick="closeModal('modal-time-entry'); toast('Time entry logged (demo)')">Save entry</button></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal-project" onclick="closeOnBackdrop(event,'modal-project')">
+  <div class="modal">
+    <h3>New project</h3>
+    <div class="field"><label>Project name</label><input placeholder="e.g. Partner Integration"></div>
+    <div class="field"><label>Client</label><input placeholder="e.g. Internal or client name"></div>
+    <div class="field"><label>Manager</label><select><option>Meher Raju</option><option>Priya Sharma</option></select></div>
+    <div class="field"><label>Status</label><select><option>Planning</option><option>Active</option><option>On hold</option></select></div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal('modal-project')">Cancel</button><button class="btn btn-primary" onclick="closeModal('modal-project'); toast('Project created (demo)')">Create project</button></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal-task" onclick="closeOnBackdrop(event,'modal-task')">
+  <div class="modal">
+    <h3>New task</h3>
+    <div class="field"><label>Title</label><input placeholder="e.g. Fix pagination bug"></div>
+    <div class="field"><label>Project</label><select><option>Core Platform</option><option>Client Onboarding</option></select></div>
+    <div class="field"><label>Priority</label><select><option>Low</option><option>Medium</option><option>High</option></select></div>
+    <div class="field"><label>Assignee</label><select><option>Meher Raju</option><option>Priya Sharma</option><option>Arjun Kapoor</option></select></div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal('modal-task')">Cancel</button><button class="btn btn-primary" onclick="closeModal('modal-task'); toast('Task created (demo)')">Create task</button></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal-responsibility" onclick="closeOnBackdrop(event,'modal-responsibility')">
+  <div class="modal">
+    <h3>New responsibility</h3>
+    <div class="field"><label>Title</label><input placeholder="e.g. Weekly backup verification"></div>
+    <div class="field"><label>Priority</label><select><option>Low</option><option>Medium</option><option>High</option></select></div>
+    <div class="field"><label>Recurrence</label><select><option>One-off</option><option>Weekly</option><option>Monthly</option></select></div>
+    <div class="field"><label>Due date</label><input type="date"></div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal('modal-responsibility')">Cancel</button><button class="btn btn-primary" onclick="closeModal('modal-responsibility'); toast('Responsibility created (demo)')">Create</button></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal-po" onclick="closeOnBackdrop(event,'modal-po')">
+  <div class="modal">
+    <h3>New purchase order</h3>
+    <div class="field"><label>PO number</label><input placeholder="e.g. PO-2305"></div>
+    <div class="field"><label>Project</label><select><option>Core Platform</option><option>Client Onboarding</option></select></div>
+    <div class="field"><label>Amount</label><input type="number" placeholder="e.g. 50000"></div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal('modal-po')">Cancel</button><button class="btn btn-primary" onclick="closeModal('modal-po'); toast('Purchase order created (demo)')">Create PO</button></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal-invite" onclick="closeOnBackdrop(event,'modal-invite')">
+  <div class="modal">
+    <h3>Invite user</h3>
+    <div class="field"><label>Email</label><input type="email" placeholder="name@example.com"></div>
+    <div class="field"><label>Role</label><select><option>Developer</option><option>Manager</option><option>Support</option><option>Admin</option></select></div>
+    <div class="field"><label>Manager</label><select><option>Meher Raju</option><option>Priya Sharma</option></select></div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal('modal-invite')">Cancel</button><button class="btn btn-primary" onclick="closeModal('modal-invite'); toast('Invite sent (demo)')">Send invite</button></div>
+  </div>
+</div>
+
+<!-- ===================== TICKET SLIDEOVER ===================== -->
+<div class="slideover-backdrop" id="slideoverBackdrop" onclick="closeSlideover()"></div>
+<div class="slideover" id="slideover">
+  <div class="slideover__head"><h3 style="margin:0; font-size:15px;">Ticket #4821</h3><button class="icon-only-btn" onclick="closeSlideover()"><i class="fas fa-xmark"></i></button></div>
+  <p class="cell-main" style="margin:0 0 4px;">Login redirect loop on SSO</p>
+  <p class="cell-sub" style="margin-bottom:var(--sp-2);">Acme Corp · Opened 2 days ago</p>
+  <span class="pill pill--blocked">Open</span>
+  <div class="panel" style="margin-top:var(--sp-3); background:var(--c-surface-2);">
+    <div class="panel__head"><h3 class="panel__title">Comments</h3></div>
+    <div class="feed-row"><div class="feed-dot"><i class="fas fa-user" style="font-size:10px;"></i></div><div><p class="feed-text"><b>Arjun Kapoor</b> — reproduced locally, looks like a stale session cookie.</p><p class="feed-time">4 hrs ago</p></div></div>
+    <div class="feed-row"><div class="feed-dot"><i class="fas fa-user" style="font-size:10px;"></i></div><div><p class="feed-text"><b>Neha Verma</b> — requester confirmed it happens only on mobile Safari.</p><p class="feed-time">1 day ago</p></div></div>
+  </div>
+  <div class="field" style="margin-top:var(--sp-3);"><label>Add comment</label><textarea rows="2" placeholder="Write a reply…"></textarea></div>
+  <button class="btn btn-primary" style="width:100%; justify-content:center;" onclick="toast('Comment added (demo)')">Post comment</button>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+  // ---- Theme toggle ----
+  function toggleTheme(){
+    const light = document.body.classList.toggle('light');
+    const icon = document.querySelector('#themeBtn i');
+    icon.className = light ? 'fas fa-moon' : 'fas fa-sun';
+  }
+
+  // ---- Nav switching ----
+  function goto(view){
+    document.querySelectorAll('.nav-link[data-view]').forEach(function(l){ l.classList.toggle('active', l.dataset.view === view); });
+    document.querySelectorAll('.view').forEach(function(s){ s.classList.toggle('active', s.id === 'view-' + view); });
+    window.scrollTo(0,0);
+  }
+  document.querySelectorAll('.nav-link[data-view]').forEach(function(link){
+    link.addEventListener('click', function(){ goto(link.dataset.view); });
+  });
+  document.querySelectorAll('[data-view-trigger]').forEach(function(el){
+    el.addEventListener('click', function(){ goto(el.dataset.viewTrigger); });
+  });
+
+  // ---- Toast ----
+  function toast(message){
+    const wrap = document.getElementById('toastWrap');
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.innerHTML = '<i class="fas fa-circle-check"></i><span>' + message + '</span>';
+    wrap.appendChild(el);
+    setTimeout(function(){ el.remove(); }, 3200);
+  }
+
+  // ---- Modals ----
+  function openModal(id){ document.getElementById(id).classList.add('open'); }
+  function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+  function closeOnBackdrop(e,id){ if(e.target.id === id) closeModal(id); }
+
+  // ---- Slideover ----
+  function openSlideover(){ document.getElementById('slideover').classList.add('open'); document.getElementById('slideoverBackdrop').classList.add('open'); }
+  function closeSlideover(){ document.getElementById('slideover').classList.remove('open'); document.getElementById('slideoverBackdrop').classList.remove('open'); }
+
+  // ---- Task checkbox ----
+  function toggleTask(btn){
+    btn.classList.toggle('done');
+    const title = btn.closest('.task-row').querySelector('.task-title');
+    title.classList.toggle('done');
+  }
+
+  // ---- Pin toggle ----
+  function togglePin(btn){
+    btn.classList.toggle('pinned');
+    const icon = btn.querySelector('i');
+    icon.classList.toggle('fas'); icon.classList.toggle('far');
+  }
+
+  // ---- Sync review approve/reject ----
+  function setReviewStatus(btn, status){
+    const row = btn.closest('tr');
+    const pill = row.querySelector('.pill');
+    if(status === 'approved'){ pill.className = 'pill pill--done'; pill.textContent = 'Approved'; toast('Day approved (demo)'); }
+    else { pill.className = 'pill pill--blocked'; pill.textContent = 'Rejected'; toast('Day rejected (demo)'); }
+  }
+
+  // ---- Notifications dropdown ----
+  const notifData = [
+    {icon:'fa-check', color:'var(--s-success)', text:'<b>Priya Sharma</b> approved your time entry', time:'12 min ago'},
+    {icon:'fa-ticket', color:'var(--s-info)', text:'New ticket <b>#4821</b> assigned to you', time:'1 hr ago'},
+    {icon:'fa-triangle-exclamation', color:'var(--s-warning)', text:'Task <b>Migrate time-entry schema</b> marked blocked', time:'3 hrs ago'},
+    {icon:'fa-file-invoice-dollar', color:'var(--accent-text)', text:'Purchase order <b>PO-2291</b> at 92% budget', time:'Yesterday'}
+  ];
+  function renderNotifs(){
+    document.getElementById('notifList').innerHTML = notifData.map(function(n){
+      return '<div class="notif-item"><div class="feed-dot"><i class="fas ' + n.icon + '" style="color:' + n.color + ';"></i></div><div><p class="feed-text">' + n.text + '</p><p class="feed-time">' + n.time + '</p></div></div>';
+    }).join('');
+  }
+  renderNotifs();
+  document.getElementById('bellBtn').addEventListener('click', function(e){
+    document.getElementById('notifPanel').classList.toggle('open');
+    e.stopPropagation();
+  });
+  document.addEventListener('click', function(){ document.getElementById('notifPanel').classList.remove('open'); });
+  function markAllRead(){ document.getElementById('bellBtn').querySelector('.dot').style.display = 'none'; toast('All notifications marked read (demo)'); }
+</script>
+</body>
+</html>

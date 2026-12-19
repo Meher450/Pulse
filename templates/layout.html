@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pulse</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/clock-favicon.svg') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.css" rel="stylesheet" />
+    <style>
+        body {
+            background-color: #ffffff;
+            color: #000000;
+        }
+    </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/sidebar.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/users.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/login.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/calendar.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/projects.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/time_reporting.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tasks.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/time_entries.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/modern.css') }}">
+    <!-- theme.css: brand tokens + uniform components (all breakpoints) -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+    {% block page_styles %}{% endblock %}
+    <!-- mobile.css genuinely last, after page_styles, so the mobile layer wins -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/mobile.css') }}">
+</head>
+<body data-user-role="{{ session.get('user_role', '') }}"{% if with_sidebar %} class="with-sidebar"{% endif %}>
+    {% if with_sidebar %}
+        <!-- Desktop Sidebar - Always visible -->
+        <div class="d-none d-lg-block">
+            {% include '_sidebar.html' %}
+        </div>
+        
+        <!-- Mobile Bottom Navigation -->
+        <nav class="mobile-nav d-lg-none">
+            <div class="mobile-nav-item" data-bs-toggle="offcanvas" data-bs-target="#mobileMenu">
+                <i class="fas fa-bars"></i>
+                <span>Menu</span>
+            </div>
+            <a href="{{ url_for('dashboard_route') }}"
+               class="mobile-nav-item{% if request.endpoint == 'dashboard_route' %} active{% endif %}">
+                <i class="fas fa-home"></i>
+                <span>Home</span>
+            </a>
+            <a href="{{ url_for('time_entries_route') }}"
+               class="mobile-nav-item{% if request.endpoint == 'time_entries_route' %} active{% endif %}">
+                <i class="fas fa-clock"></i>
+                <span>Time</span>
+            </a>
+        </nav>
+        
+        <!-- Mobile Menu Drawer -->
+        <div class="offcanvas offcanvas-start d-lg-none" tabindex="-1" id="mobileMenu">
+            <div class="offcanvas-header">
+                <h5 class="offcanvas-title">Menu</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+            </div>
+            <div class="offcanvas-body">
+                {% include '_sidebar.html' %}
+            </div>
+        </div>
+    {% endif %}
+    
+    {% if with_sidebar and request.endpoint != 'dashboard_route' %}
+    <div class="mobile-topbar d-lg-none">
+        <button type="button" class="mobile-back" onclick="history.back()" aria-label="Go back">
+            <i class="fas fa-chevron-left"></i><span>Back</span>
+        </button>
+    </div>
+    {% endif %}
+
+    <div class="d-flex">
+        {% block content %}{% endblock %}
+    </div>
+
+    <!-- Logout Confirmation Modal -->
+    <div class="modal fade" id="logoutModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Confirm Logout</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Are you sure you want to log out?</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <form action="{{ url_for('logout_route') }}" method="post" style="display: inline;">
+                        <button type="submit" class="btn btn-danger">Logout</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Global toast container (bottom-right) -->
+    <div id="toastContainer" class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1100;"></div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.6/purify.min.js"></script>
+
+    <script>
+        // Global helper: showToast(message, type)
+        // type: 'success' | 'danger' | 'warning' | 'info'  (Bootstrap text-bg-* classes)
+        function showToast(message, type) {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+
+            const toastEl = document.createElement('div');
+            toastEl.className = `toast align-items-center text-bg-${type || 'danger'} border-0`;
+            toastEl.setAttribute('role', 'alert');
+            toastEl.setAttribute('aria-live', 'assertive');
+            toastEl.setAttribute('aria-atomic', 'true');
+            toastEl.innerHTML = `
+                <div class="d-flex">
+                    <div class="toast-body">${message}</div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                </div>`;
+
+            container.appendChild(toastEl);
+
+            const toast = new bootstrap.Toast(toastEl, { delay: 4000 });
+            toast.show();
+
+            // Remove from DOM after it hides so the container stays clean
+            toastEl.addEventListener('hidden.bs.toast', () => toastEl.remove());
+        }
+    </script>
+
+    <!-- Flash messages (from non-AJAX flows) shown as toasts -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            {% for category, message in messages %}
+            showToast({{ message | tojson }}, {{ {'success': 'success', 'error': 'danger', 'warning': 'warning', 'info': 'info'}.get(category, 'danger') | tojson }});
+            {% endfor %}
+        });
+    </script>
+    {% endif %}
+    {% endwith %}
+    
+    <script src="{{ url_for('static', filename='js/tasks.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/column-picker.js') }}"></script>
+    {% if request.endpoint == 'time_entries_route' %}
+    <script src="{{ url_for('static', filename='js/time_entries.js') }}"></script>
+    {% endif %}
+    {% block scripts %}{% endblock %}
+</body>
+</html>

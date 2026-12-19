@@ -1,0 +1,259 @@
+.main-content {
+    margin-left: 0; /* Changed from var(--sidebar-width) to 0 */
+    width: 100%; /* Changed from calc(100% - var(--sidebar-width)) to 100% */
+    min-height: 100vh;
+    padding: 1rem;
+    padding-top: 4rem; /* Add top padding to account for hamburger button */
+    background-color: var(--background-dark);
+    color: var(--text-color);
+    transition: margin-left 0.3s ease, width 0.3s ease;
+}
+
+.profile-header {
+    margin-bottom: 2.5rem;
+    padding-top: 1rem;
+    text-align: center;
+}
+
+.profile-header h1 {
+    color: #000000 !important;
+}
+
+.profile-image-lg {
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 3px solid #000000;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    margin-bottom: 1rem;
+}
+
+.profile-meta {
+    font-size: 1rem;
+    color: var(--muted, #94a3b8);
+    margin-bottom: 0.5rem;
+}
+
+.stats-card {
+    background: var(--background-light);
+    border-radius: 20px;
+    padding: 1rem;
+    height: 100%;
+    border: 1px solid rgba(0,0,0,0.1);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    transition: transform 0.3s ease;
+}
+
+.stats-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+}
+
+.stats-value {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #000000;
+    margin-bottom: 0.5rem;
+}
+
+.stats-label {
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-muted);
+}
+
+.stats-card .card-title {
+    color: #000000 !important;
+    font-weight: 600;
+    font-size: 1.2rem;
+}
+
+.stats-card .badge {
+    font-size: 0.95em;
+    padding: 0.4em 0.8em;
+    border-radius: 0.5em;
+}
+
+@media (max-width: 992px) {
+    .main-content {
+        margin-left: 0;
+        width: 100%;
+        padding: 0.5rem;
+        padding-top: 1rem; /* Less top padding on mobile */
+    }
+}
+
+.profile-info-row {
+    display: flex;
+    align-items: center;
+    margin-bottom: 0.5rem;
+}
+
+.profile-info-label {
+    font-weight: 600;
+    color: #222;
+    min-width: 60px;      /* Reduce as needed */
+    margin-right: 0.5rem; /* Small gap */
+    flex-shrink: 0;
+}
+
+.profile-info-value {
+    /* No margin-left, so it's tight */
+    word-break: break-all; /* For long emails */
+}
+/* ==========================================================================
+   Profile photo
+   ========================================================================== */
+.profile-photo {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-bottom: 8px;
+}
+
+.profile-photo__img {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: var(--border);
+  background: var(--c-050);
+  flex: none;
+}
+
+.profile-photo__form { margin: 0; }
+.profile-photo__form label { margin: 0; cursor: pointer; }
+
+.profile-photo__remove {
+  padding: 0;
+  min-height: 0;
+  color: var(--c-500);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.profile-photo__remove:hover { color: var(--s-error); }
+
+.profile-photo__hint {
+  font-size: var(--t-meta);
+  color: var(--c-400);
+  margin: 0 0 var(--sp-3);
+}
+
+/* ---- Minimal header: photo, then name and email, nothing else ---- */
+.profile-header { text-align: left; }
+
+.profile-photo { margin-bottom: var(--sp-2); }
+.profile-photo__hint { display: none; }
+
+.profile-name {
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--c-black);
+  margin: 0 0 2px;
+}
+
+.profile-email {
+  font-size: var(--t-small);
+  color: var(--c-500);
+  margin: 0;
+}
+
+/* ---- Dark information panel ---- */
+.panel-dark {
+  background: var(--c-900) !important;
+  border-color: var(--c-900) !important;
+  color: var(--c-white);
+}
+
+.panel-dark .card-body { padding: var(--sp-3); }
+
+.panel-dark .card-title {
+  /* .stats-card .card-title above sets #000 with !important, and this card
+     carries both classes. */
+  color: var(--c-white) !important;
+  font-size: var(--t-subtitle);
+  font-weight: 600;
+  margin-bottom: var(--sp-2);
+}
+
+/* One row rhythm: label left, value right, hairline between */
+.panel-dark .profile-info-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+}
+
+.panel-dark .profile-info-row:last-child { border-bottom: 0; padding-bottom: 0; }
+
+.panel-dark .profile-info-label {
+  font-size: var(--t-meta);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.panel-dark .profile-info-value {
+  font-size: var(--t-small);
+  font-weight: 500;
+  color: var(--c-white);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+/* Status reads on the dark surface */
+.panel-dark .badge {
+  background: rgba(255, 255, 255, 0.12) !important;
+  color: var(--c-white) !important;
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+/* ---- Uniformity pass ---- */
+/* .stats-card sets height:100% + its own padding, which left dead space under
+   the last row once the card became a self-contained panel. */
+.panel-dark.stats-card {
+  height: auto;
+  padding: 0;
+  border-radius: var(--radius-lg);
+  box-shadow: none;
+}
+
+.panel-dark.stats-card:hover { transform: none; box-shadow: none; }
+
+/* Every card title on this page reads at one size. */
+.profile-card .card-title,
+.stats-card .card-title,
+.card .card-title {
+  font-size: var(--t-subtitle);
+  font-weight: 600;
+  margin-bottom: var(--sp-2);
+}
+
+/* Icon inside a button needs a gap; several buttons set none. */
+.btn i + *,
+.btn i {
+  margin-right: 0;
+}
+
+.profile-photo__form .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The dark panel must never lose its fill — a transparent state would leave
+   white text on the white page behind it. */
+.panel-dark,
+.panel-dark:hover,
+.panel-dark:focus-within,
+.panel-dark.stats-card:hover {
+  background-color: var(--c-900) !important;
+  border-color: var(--c-900) !important;
+}

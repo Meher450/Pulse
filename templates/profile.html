@@ -1,0 +1,88 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="main-content p-4">
+    <div class="profile-header mb-4">
+        {% set _pic = session.get('user', {}).get('photo_url') %}
+        <div class="profile-photo">
+          <img class="profile-photo__img"
+               src="{{ _pic or url_for('static', filename='images/default-avatar.png') }}"
+               alt="Profile photo">
+
+          <form class="profile-photo__form" method="POST"
+                action="{{ url_for('profile_photo_route') }}"
+                enctype="multipart/form-data">
+            <input type="file" id="photoInput" name="photo" accept="image/*" hidden
+                   onchange="this.form.submit()">
+            <label for="photoInput" class="btn btn-secondary btn-sm">
+              <i class="fas fa-camera"></i> {{ 'Change photo' if _pic else 'Upload photo' }}
+            </label>
+          </form>
+
+          {% if _pic %}
+          <form method="POST" action="{{ url_for('profile_photo_remove_route') }}">
+            <button type="submit" class="btn btn-link btn-sm profile-photo__remove">Remove</button>
+          </form>
+          {% endif %}
+        </div>
+
+        <h1 class="profile-name">{{ session.get('user', {}).get('user_name') or session.get('user', {}).get('user_email') }}</h1>
+        <p class="profile-email">{{ session.get('user', {}).get('user_email') }}</p>
+    </div>
+    <div class="row justify-content-center">
+        <div class="col-md-5 mb-4">
+            <div class="card stats-card panel-dark">
+                <div class="card-body">
+                    <h5 class="card-title mb-3">User Information</h5>
+                    {% if session.get('user') %}
+                        {% set user = get_user_by_email(session['user']['user_email']) %}
+                        {% if user %}
+                            <div class="profile-info-row">
+                                <span class="profile-info-label">Email:</span>
+                                <span class="profile-info-value">{{ user.email }}</span>
+                            </div>
+                            <div class="profile-info-row">
+                                <span class="profile-info-label">Role:</span>
+                                <span class="profile-info-value">{{ user.role.capitalize() }}</span>
+                            </div>
+                            <div class="profile-info-row">
+                                <span class="profile-info-label">Status:</span>
+                                <span class="profile-info-value">
+                                    <span class="badge {% if user.is_active %}bg-success{% else %}bg-warning text-dark{% endif %}">
+                                        {{ 'Active' if user.is_active else 'Pending Activation' }}
+                                    </span>
+                                </span>
+                            </div>
+                        {% else %}
+                            <div class="text-muted">User information not available</div>
+                        {% endif %}
+                    {% else %}
+                        <div class="text-muted">Please log in to view your information</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-md-5 mb-4">
+            <div class="card stats-card">
+                <div class="card-body">
+                    <h5 class="card-title mb-3">Change Password</h5>
+                    <form action="{{ url_for('change_password_route') }}" method="post">
+                        <div class="mb-3">
+                            <label for="current_password" class="form-label">Current Password</label>
+                            <input type="password" class="form-control" id="current_password" name="current_password" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="new_password" class="form-label">New Password</label>
+                            <input type="password" class="form-control" id="new_password" name="new_password" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="confirm_password" class="form-label">Confirm New Password</label>
+                            <input type="password" class="form-control" id="confirm_password" name="confirm_password" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Change Password</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

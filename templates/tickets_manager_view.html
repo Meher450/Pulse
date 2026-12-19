@@ -1,0 +1,241 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="container-fluid p-4">
+  <h1 class="h3 mb-3 text-dark">Tickets Overview</h1>
+
+  <!-- Filters -->
+  <form method="get" id="overviewFilterForm" class="d-flex gap-2 mb-4 flex-wrap align-items-center">
+    <input type="hidden" name="project_id" id="ovFilterProjectId" value="{{ filter_project_id or '' }}">
+    <input type="hidden" name="user_id" id="ovFilterUserId" value="{{ filter_user_id or '' }}">
+
+    <!-- Project filter -->
+    <div class="position-relative" style="min-width:180px; max-width:220px;">
+      <div class="form-control form-control-sm d-flex align-items-center justify-content-between ov-dropdown-trigger" id="ovProjectTrigger" style="cursor:pointer; height:31px;">
+        <span id="ovProjectLabel" class="text-truncate me-1">
+          {%- if filter_project_id -%}
+            {%- set mp = available_projects | selectattr('id', 'equalto', filter_project_id) | list -%}
+            {{ mp[0].name if mp else 'All Projects' }}
+          {%- else -%}All Projects{%- endif -%}
+        </span>
+        <i class="fas fa-chevron-down small" style="pointer-events:none;"></i>
+      </div>
+      <div id="ovProjectOptions" class="dropdown-menu w-100 shadow-sm border p-0" style="display:none; position:absolute; z-index:1060; max-height:280px;">
+        <div class="p-2 border-bottom bg-light">
+          <input type="text" class="form-control form-control-sm ov-search-input" placeholder="Search projects…" autocomplete="off">
+        </div>
+        <div class="overflow-auto" style="max-height:220px;">
+          <div class="dropdown-item ov-dropdown-option py-2 px-3" data-value="" style="cursor:pointer;">All Projects</div>
+          {% for p in available_projects %}
+          <div class="dropdown-item ov-dropdown-option py-2 px-3{% if filter_project_id == p.id %} active{% endif %}" data-value="{{ p.id }}" style="cursor:pointer;">{{ p.name }}</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Developer filter -->
+    <div class="position-relative" style="min-width:180px; max-width:220px;">
+      <div class="form-control form-control-sm d-flex align-items-center justify-content-between ov-dropdown-trigger" id="ovUserTrigger" style="cursor:pointer; height:31px;">
+        <span id="ovUserLabel" class="text-truncate me-1">
+          {%- if filter_user_id -%}
+            {%- set mu = developers | selectattr('id', 'equalto', filter_user_id) | list -%}
+            {{ (mu[0].user_name or mu[0].email) if mu else 'All Developers' }}
+          {%- else -%}All Developers{%- endif -%}
+        </span>
+        <i class="fas fa-chevron-down small" style="pointer-events:none;"></i>
+      </div>
+      <div id="ovUserOptions" class="dropdown-menu w-100 shadow-sm border p-0" style="display:none; position:absolute; z-index:1060; max-height:280px;">
+        <div class="p-2 border-bottom bg-light">
+          <input type="text" class="form-control form-control-sm ov-search-input" placeholder="Search developers…" autocomplete="off">
+        </div>
+        <div class="overflow-auto" style="max-height:220px;">
+          <div class="dropdown-item ov-dropdown-option py-2 px-3" data-value="" style="cursor:pointer;">All Developers</div>
+          {% for d in developers %}
+          <div class="dropdown-item ov-dropdown-option py-2 px-3{% if filter_user_id == d.id %} active{% endif %}" data-value="{{ d.id }}" style="cursor:pointer;">{{ d.user_name or d.email }}</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    {% if filter_project_id or filter_user_id %}
+    <a href="{{ url_for('tickets_manager_view_route') }}" class="btn btn-sm btn-outline-secondary">Clear</a>
+    {% endif %}
+  </form>
+
+  <div class="row g-3 mb-4">
+    <div class="col-md-3">
+      <div class="card shadow-sm rounded-3 border border-light p-4">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <p class="text-muted small mb-1">Total Tickets</p>
+            <p class="fs-2 fw-bold text-dark mb-1">{{ stats.total }}</p>
+          </div>
+          <div class="stat-icon-box rounded-3 bg-light d-flex align-items-center justify-content-center">
+            <i class="fas fa-ticket-alt stat-icon text-secondary"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card shadow-sm rounded-3 border border-light p-4">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <p class="text-muted small mb-1">Open Tickets</p>
+            <p class="fs-2 fw-bold text-dark mb-1">{{ stats.open }}</p>
+          </div>
+          <div class="stat-icon-box rounded-3 bg-light d-flex align-items-center justify-content-center">
+            <i class="fas fa-folder-open stat-icon text-secondary"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card shadow-sm rounded-3 border border-light p-4">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <p class="text-muted small mb-1">Pending Tickets</p>
+            <p class="fs-2 fw-bold text-dark mb-1">{{ stats.pending }}</p>
+          </div>
+          <div class="stat-icon-box rounded-3 bg-light d-flex align-items-center justify-content-center">
+            <i class="fas fa-hourglass-half stat-icon text-secondary"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card shadow-sm rounded-3 border border-light p-4">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <p class="text-muted small mb-1">Closed Tickets</p>
+            <p class="fs-2 fw-bold text-dark mb-1">{{ stats.closed }}</p>
+          </div>
+          <div class="stat-icon-box rounded-3 bg-light d-flex align-items-center justify-content-center">
+            <i class="fas fa-check-circle stat-icon text-secondary"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card shadow-sm rounded-3 border border-light p-4">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <p class="text-muted small mb-1">Unassigned (excl. Closed)</p>
+            <p class="fs-2 fw-bold text-danger mb-1">{{ stats.unassigned }}</p>
+          </div>
+          <div class="stat-icon-box rounded-3 bg-light d-flex align-items-center justify-content-center">
+            <i class="fas fa-user-slash stat-icon text-danger"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-md-6">
+      <div class="card border-0 shadow-sm">
+        <div class="card-body">
+          <div class="d-flex align-items-center justify-content-between mb-3">
+            <h6 class="text-uppercase text-muted small mb-0">Tickets by Project</h6>
+            <input type="text" id="projectTableSearch" class="form-control form-control-sm" placeholder="Search…" style="max-width:180px;" oninput="filterTable('projectTableSearch','projectTableBody')">
+          </div>
+          <div class="overflow-auto" style="max-height:360px;">
+            <table class="table table-sm align-middle mb-0">
+              <tbody id="projectTableBody">
+                {% for project_name, count in stats.by_project.items() %}
+                <tr>
+                  <td>{{ project_name }}</td>
+                  <td class="text-end fw-semibold">{{ count }}</td>
+                </tr>
+                {% else %}
+                <tr><td class="text-center text-muted py-3">No data</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="card border-0 shadow-sm">
+        <div class="card-body">
+          <div class="d-flex align-items-center justify-content-between mb-3">
+            <h6 class="text-uppercase text-muted small mb-0">Tickets by Developer</h6>
+            <input type="text" id="devTableSearch" class="form-control form-control-sm" placeholder="Search…" style="max-width:180px;" oninput="filterTable('devTableSearch','devTableBody')">
+          </div>
+          <div class="overflow-auto" style="max-height:360px;">
+            <table class="table table-sm align-middle mb-0">
+              <tbody id="devTableBody">
+                {% for dev_name, count in stats.by_developer.items() %}
+                <tr>
+                  <td>{{ dev_name }}</td>
+                  <td class="text-end fw-semibold">{{ count }}</td>
+                </tr>
+                {% else %}
+                <tr><td class="text-center text-muted py-3">No data</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+function filterTable(inputId, tbodyId) {
+  const term = document.getElementById(inputId).value.toLowerCase();
+  document.querySelectorAll('#' + tbodyId + ' tr').forEach(function (row) {
+    row.style.display = term === '' || row.textContent.toLowerCase().includes(term) ? '' : 'none';
+  });
+}
+
+(function () {
+  function makeOvDropdown(triggerId, optionsId, hiddenId, labelId) {
+    const trigger = document.getElementById(triggerId);
+    const options = document.getElementById(optionsId);
+    const search = options.querySelector('.ov-search-input');
+    const chevron = trigger.querySelector('i');
+
+    trigger.addEventListener('click', function (e) {
+      e.stopPropagation();
+      const isOpen = options.style.display !== 'none';
+      document.querySelectorAll('.ov-dropdown-panel').forEach(p => { p.style.display = 'none'; });
+      document.querySelectorAll('.ov-dropdown-trigger i').forEach(i => { i.className = 'fas fa-chevron-down small'; });
+      if (!isOpen) {
+        options.style.display = 'block';
+        chevron.className = 'fas fa-chevron-up small';
+        setTimeout(() => search && search.focus(), 80);
+      }
+    });
+
+    options.classList.add('ov-dropdown-panel');
+
+    search.addEventListener('input', function () {
+      const term = this.value.toLowerCase();
+      options.querySelectorAll('.ov-dropdown-option').forEach(opt => {
+        opt.classList.toggle('d-none', term !== '' && !opt.textContent.toLowerCase().includes(term));
+      });
+    });
+
+    options.querySelectorAll('.ov-dropdown-option').forEach(opt => {
+      opt.addEventListener('click', function () {
+        document.getElementById(hiddenId).value = this.dataset.value;
+        document.getElementById(labelId).textContent = this.textContent.trim();
+        options.style.display = 'none';
+        chevron.className = 'fas fa-chevron-down small';
+        document.getElementById('overviewFilterForm').submit();
+      });
+    });
+
+    options.addEventListener('click', e => e.stopPropagation());
+  }
+
+  document.addEventListener('click', function () {
+    document.querySelectorAll('.ov-dropdown-panel').forEach(p => { p.style.display = 'none'; });
+    document.querySelectorAll('.ov-dropdown-trigger i').forEach(i => { i.className = 'fas fa-chevron-down small'; });
+  });
+
+  makeOvDropdown('ovProjectTrigger', 'ovProjectOptions', 'ovFilterProjectId', 'ovProjectLabel');
+  makeOvDropdown('ovUserTrigger', 'ovUserOptions', 'ovFilterUserId', 'ovUserLabel');
+})();
+</script>
+{% endblock %}
