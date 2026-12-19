@@ -1,88 +1,100 @@
-# timesheet-sync
+# Pulse
 
+Pulse is a Flask-based time tracking and project delivery platform. Teams log
+time against projects and tasks, managers review and approve submitted hours,
+and admins manage users, purchase orders, and support tickets synced from
+Freshdesk — all from one dashboard.
 
+## Features
+
+- **Time entries** — daily/weekly time logging against projects and tasks, with
+  submission and manager approval workflow.
+- **Sync review** — managers review and approve/reject submitted time per team
+  member, per day.
+- **Time reporting / MIS export** — team-wide hours reporting with Excel export.
+- **Projects** — project lifecycle (planning/active/on hold/closed), manager
+  and member assignment.
+- **Tasks** — status (not started/in progress/blocked/done), priority, type,
+  and assignee tracking per project.
+- **Responsibilities** — recurring and one-off ownership items with comments,
+  pinning, and due-date/recurrence management.
+- **Purchase orders** — budget tracking per project, consumed-amount
+  calculation, and cancellation.
+- **Tickets** — Freshdesk ticket sync, assignment/reassignment, co-developers,
+  and comment threads.
+- **Users & roles** — admin/manager/developer roles, manager hierarchy,
+  invites, bulk upload, and password reset.
+- **Notifications** — in-app notifications with read/unread state.
+
+A dark-theme UI redesign prototype (`prototype_dark_ui.html`) is included as a
+static, dummy-data mockup of all the above screens.
+
+## Tech stack
+
+- **Backend**: Flask 3, Flask-SQLAlchemy, Flask-Login, Gunicorn
+- **Database**: PostgreSQL, raw SQL migrations in `migrations/`
+- **Scheduling**: APScheduler (`scheduler.py`)
+- **Integrations**: Freshdesk API (`database_operations/freshdesk_client.py`)
+- **Frontend**: Jinja2 templates, Bootstrap 5, vanilla JS
+- **Deployment**: Docker / docker-compose, Gunicorn
+
+## Project structure
+
+```
+app_init.py              Flask app factory, extensions, scheduler bootstrap
+main.py                  Entry point
+routes.py                All HTTP routes
+models/                  SQLAlchemy models (users, projects, tasks, POs, tickets, time entries)
+database_operations/     Query/business logic layer per domain
+migrations/              Versioned SQL migrations
+templates/                Jinja2 templates (one per page/partial)
+static/                  CSS, JS, images
+utils/                   Shared helpers (week bounds, summaries)
+scheduler.py             Background jobs (e.g. Freshdesk sync)
+prototype_dark_ui.html   Standalone dark-theme UI redesign prototype
+```
 
 ## Getting started
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+### Prerequisites
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+- Python 3.11+
+- PostgreSQL
+- (Optional) Docker + docker-compose
 
-## Add your files
+### Local setup
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
+```bash
+# 1. Clone and enter the repo
+git clone https://github.com/Meher450/Pulse.git
+cd Pulse
 
+# 2. Create and activate a virtual environment
+python -m venv venv
+source venv/bin/activate
+
+# 3. Install dependencies
+pip install -r requirements.txt
+
+# 4. Configure environment
+cp .env.sample .env
+# fill in FLASK_SECRET_KEY, ADMIN_SIGNUP_KEY, POSTGRES_* and DATABASE_URL
+
+# 5. Run database migrations (set RUN_MIGRATIONS=true in .env, or run manually)
+# 6. Start the app
+python main.py
 ```
-cd existing_repo
-git remote add origin <your-repo-url>
-git branch -M main
-git push -uf origin main
+
+The app runs at `http://localhost:5000` by default.
+
+### Docker
+
+```bash
+cp .env.sample .env   # fill in real values first
+docker-compose up --build
 ```
 
-## Collaborate with your team
+## Viewing the UI prototype
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Automatically merge when pipeline succeeds](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
-
-## Test and Deploy
-
-Use the built-in continuous integration in GitLab.
-
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing(SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
-
-***
-
-# Editing this README
-
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thank you to [makeareadme.com](https://www.makeareadme.com/) for this template.
-
-## Suggestions for a good README
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+Open `prototype_dark_ui.html` directly in any browser — it's a self-contained,
+client-side mockup with dummy data and no backend dependency.
