@@ -26,7 +26,7 @@ Freshdesk — all from one dashboard.
   invites, bulk upload, and password reset.
 - **Notifications** — in-app notifications with read/unread state.
 
-A dark-theme UI redesign prototype (`prototype_dark_ui.html`) is included as a
+A dark-theme UI redesign prototype (`prototype.html`) is included as a
 static, dummy-data mockup of all the above screens.
 
 ## Tech stack
@@ -51,7 +51,7 @@ templates/                Jinja2 templates (one per page/partial)
 static/                  CSS, JS, images
 utils/                   Shared helpers (week bounds, summaries)
 scheduler.py             Background jobs (e.g. Freshdesk sync)
-prototype_dark_ui.html   Standalone dark-theme UI redesign prototype
+prototype.html           Standalone dark-theme UI redesign prototype
 ```
 
 ## Getting started
