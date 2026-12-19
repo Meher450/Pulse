@@ -96,5 +96,5 @@ docker-compose up --build
 
 ## Viewing the UI prototype
 
-Open `prototype.html` directly in any browser — it's a self-contained,
+Open `https://meher450.github.io/Pulse/prototype.html` directly in any browser — it's a self-contained,
 client-side mockup with dummy data and no backend dependency.
